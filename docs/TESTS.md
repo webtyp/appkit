@@ -57,4 +57,5 @@
 | [TestBuild_TrustedIPModeUsesTheAppsRegister](../tests/kit_test.go) | the real trusted_ip mode through appkit: the first administrator reaches the app's register with the setup IP, and each sign-in asks it about the caller's IP |
 | [TestBuild_RejectsUnsupportedIndustry](../tests/configurable_test.go) | Build rejects a module that does not support App.Industry with ErrUnsupportedIndustry |
 | [TestBuild_EnsuresAppRolesAndModuleUseGrants](../tests/configurable_test.go) | Build ensures App.Roles in access and grants permissions per ModuleUse in rbac |
+| [TestBuild_ResolvesModuleUseFromUserRoles](../tests/configurable_test.go) | Build installs crud.SetDefaultUseResolver so CurrentUser.Use reflects the caller's role override per module |
 | [TestBuild_RepeatedFailedSignInsRaiseOneAlert](../tests/security_watch_test.go) | ten failed sign-ins from one IP raise one notify alert (security.authn_login_fail_max); a forged token raises one at once |

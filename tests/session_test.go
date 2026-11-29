@@ -122,7 +122,8 @@ func TestNewSession_WithoutSignInThereAreNoEntryScreens(t *testing.T) {
 
 func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1")})
-	app.SignIn = []auth.Mode{&fakeMode{}, &fakeMode{closed: true}}
+	app.SignIn = []auth.Mode{&fakeMode{}, &fakeMode{}}
+	b.SignIn = []view.EntryScreen{fakeScreen(true), fakeScreen(false)}
 	b.Caller = meCaller{}
 	s, err := browser.NewSession(app, b)
 	if err != nil {
@@ -139,6 +140,7 @@ func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t 
 func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
 	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{me: &authority.Me{Id: "u1", Name: "Ana", Grants: []authority.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	s, err := browser.NewSession(app, b)
 	if err != nil {
@@ -152,6 +154,7 @@ func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
 	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{err: unreachableErr{}}
 	s, err := browser.NewSession(app, b)
 	if err != nil {

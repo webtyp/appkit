@@ -26,10 +26,11 @@ var (
 //
 //	var Browser = browser.Browser{Caller: rpc.NewCaller(""), NewIDs: newIDs, Modules: []browser.Module{{Name: catalog.Definition.Name, Screens: catalogui.Screens}}}
 type Browser struct {
-	Caller       router.Caller                     // how the browser talks to the server
-	NewIDs       func() (model.IDGenerator, error) // how ids are created in the browser
-	Modules      []Module                          // the screens of each module of App.Modules, found by Name
-	Menu         []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
+	Caller  router.Caller                     // how the browser talks to the server
+	NewIDs  func() (model.IDGenerator, error) // how ids are created in the browser
+	Modules []Module                          // the screens of each module of App.Modules, found by Name
+	Menu    []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
+	SignIn  []view.EntryScreen                // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
 }
 
 // Module is the screens of one module. Name is the module's Definition.Name; Screens nil = a module with no screen.
@@ -53,9 +54,9 @@ func Run(app appkit.App, b Browser, layout view.Layout) {
 }
 
 // NewSession builds what a layout draws: the app's name, the connection to the server, the zone, the menu screens,
-// who is signed in, the entry screens of the sign-in modes open at this door, and how to sign out. It never names a
-// mode, a route or an operation: each mode gives its own screen (view.EntryScreen) and authority answers who is signed
-// in (D75).
+// who is signed in, the entry screens of Browser.SignIn open at this door, and how to sign out. It never names a mode,
+// a route or an operation: each screen comes from the mode's own browser package (view.EntryScreen) and authority
+// answers who is signed in (D75).
 //
 //	session, err := browser.NewSession(config.App, screens.Browser)
 func NewSession(app appkit.App, b Browser) (view.Session, error) {
@@ -82,6 +83,7 @@ func NewSession(app appkit.App, b Browser) (view.Session, error) {
 	case ok:
 		s.User = view.User{ID: me.Id, Name: me.Name, Avatar: me.Avatar, Grants: me.GrantList()}
 		d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
+		s.Notices = d.Notices
 		s.Screens, err = Screens(app, b, d)
 		return s, err
 	}
@@ -89,12 +91,8 @@ func NewSession(app appkit.App, b Browser) (view.Session, error) {
 	if err != nil {
 		return s, err
 	}
-	for _, mode := range app.SignIn {
-		screen, ok := mode.(view.EntryScreen)
-		if !ok {
-			continue
-		}
-		entry, open, err := screen.EntryScreen(d)
+	for _, screen := range b.SignIn {
+		entry, open, err := screen(d)
 		if err != nil {
 			s.ServerDown = true
 			return s, nil

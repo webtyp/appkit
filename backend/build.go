@@ -114,6 +114,7 @@ func Build(app appkit.App, b Backend, s Server, dsn string, schema ddl.Schema) (
 	if hasExternalCalls(ops) {
 		StartCallExecutor(q, NewCallRunner(ops), d.DB, 5*time.Second, app.Log)
 	}
+	bridgeEntityNotices(b.Events, d.Notices, ops)
 	out.d, out.ops = d, ops
 	if out.Report, err = securityevent.New(b.Events); err != nil {
 		return nil, err
@@ -155,6 +156,7 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 	if err := ensureAppRoles(out.app, si.access, svc); err != nil {
 		return err
 	}
+	crud.SetDefaultUseResolver(moduleUseResolver(out.app.TenantID, out.app.Roles, svc))
 	for _, p := range si.parts() {
 		*d.built = append(*d.built, builtModule{name: p.ModelName(), v: p})
 		if o, ok := p.(crud.Module); ok {
@@ -232,6 +234,32 @@ func ensureAppRoles(app appkit.App, acc *access.Module, svc *rbac.Service) error
 		}
 	}
 	return nil
+}
+
+// moduleUseResolver derives each caller's ModuleUse for module from their assigned RBAC roles and App.Roles.
+// An administrator gets ManagesEverything; when a user holds multiple roles, the broadest use (lowest non-zero value) wins.
+func moduleUseResolver(tenantID string, appRoles []model.Role, svc *rbac.Service) crud.UseResolver {
+	return func(userID, module string) model.ModuleUse {
+		roles, err := svc.GetUserRoles(tenantID, userID)
+		if err != nil {
+			return 0
+		}
+		var best model.ModuleUse
+		for _, r := range roles {
+			code := model.RoleCode(r.Code)
+			if code == roleAdmin {
+				return model.ManagesEverything
+			}
+			for _, def := range appRoles {
+				if def.Code == code {
+					if u := def.UseFor(module); u != 0 && (best == 0 || u < best) {
+						best = u
+					}
+				}
+			}
+		}
+		return best
+	}
 }
 
 // buildModules builds app.Modules in order on d.DB, appending each to d.built (so later modules find it).

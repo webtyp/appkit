@@ -11,11 +11,10 @@ import (
 // pathFakeLogin is the route the fake mode mounts.
 const pathFakeLogin = "/fake-login"
 
-// fakeMode is a sign-in mode at the edge: it records the pieces appkit built it with and gives one entry screen.
+// fakeMode is a sign-in mode at the edge: it records the pieces appkit built it with.
 type fakeMode struct {
 	ports    *auth.Ports
 	buildErr error
-	closed   bool // its screen is not open at this door
 }
 
 func (f *fakeMode) Build(p auth.Ports) (auth.Authenticator, error) {
@@ -26,8 +25,11 @@ func (f *fakeMode) Build(p auth.Ports) (auth.Authenticator, error) {
 	return fakeAuthenticator{}, nil
 }
 
-func (f *fakeMode) EntryScreen(view.BrowserDeps) (view.Entry, bool, error) {
-	return view.Entry{Subtitle: "fake"}, !f.closed, nil
+// fakeScreen is the entry screen of a fake mode, open or not at this door.
+func fakeScreen(open bool) view.EntryScreen {
+	return func(view.BrowserDeps) (view.Entry, bool, error) {
+		return view.Entry{Subtitle: "fake"}, open, nil
+	}
 }
 
 type fakeAuthenticator struct{}
