@@ -44,25 +44,28 @@ type Module struct {
 //
 //	func main() { browser.Run(config.App, screens.Browser, layoutapp.New(devtools.Menu())) }
 func Run(app appkit.App, b Browser, layout view.Layout) {
-	session, err := NewSession(app, b)
-	if err != nil {
-		app.Log("appkit:", err) // App.Log is required (ErrNoLog), so this never panics
-		return
-	}
-	layout.Show(session)
+	NewSession(app, b, func(session view.Session, err error) {
+		if err != nil {
+			app.Log("appkit:", err) // App.Log is required (ErrNoLog), so this never panics
+			return
+		}
+		layout.Show(session)
+	})
 	select {}
 }
 
-// NewSession builds what a layout draws: the app's name, the connection to the server, the zone, the menu screens,
-// who is signed in, the entry screens of Browser.SignIn open at this door, and how to sign out. It never names a mode,
-// a route or an operation: each screen comes from the mode's own browser package (view.EntryScreen) and authority
-// answers who is signed in (D75).
+// NewSession builds what a layout draws and hands it to done: the app's name, the connection to the server, the zone,
+// the menu screens, who is signed in, the entry screens of Browser.SignIn open at this door, and how to sign out. It
+// never names a mode, a route or an operation: each screen comes from the mode's own browser package
+// (view.EntryScreen) and authority answers who is signed in (D75). It never waits for the server: done runs when the
+// last answer arrives.
 //
-//	session, err := browser.NewSession(config.App, screens.Browser)
-func NewSession(app appkit.App, b Browser) (view.Session, error) {
+//	browser.NewSession(config.App, screens.Browser, func(s view.Session, err error) { … })
+func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 	d, err := browserDeps(app, b)
 	if err != nil {
-		return view.Session{}, err
+		done(view.Session{}, err)
+		return
 	}
 
 	records := view.NewRecords().Caller(b.Caller) // one page of records: what one saves the others see
@@ -70,38 +73,53 @@ func NewSession(app appkit.App, b Browser) (view.Session, error) {
 	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, Log: app.Log}
 	if len(app.SignIn) == 0 {
 		s.Screens, err = Screens(app, b, d)
-		return s, err
+		done(s, err)
+		return
 	}
 	s.SignOut = func() { authority.SignOut(func() { dom.Navigate("") }) }
 	s.IdleSeconds = sessionIdleSeconds
-	me, ok, err := authority.ReadMe(b.Caller)
-	switch {
-	case err != nil:
-		s.ServerDown = true
+	authority.ReadMe(b.Caller, func(me authority.Me, ok bool, err error) {
+		switch {
+		case err != nil:
+			s.ServerDown = true
+			s.Screens, err = Screens(app, b, d)
+			done(s, err)
+			return
+		case ok:
+			s.User = view.User{ID: me.Id, Name: me.Name, Avatar: me.Avatar, Grants: me.GrantList()}
+			d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
+			s.Notices = d.Notices
+			s.Screens, err = Screens(app, b, d)
+			done(s, err)
+			return
+		}
 		s.Screens, err = Screens(app, b, d)
-		return s, err
-	case ok:
-		s.User = view.User{ID: me.Id, Name: me.Name, Avatar: me.Avatar, Grants: me.GrantList()}
-		d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
-		s.Notices = d.Notices
-		s.Screens, err = Screens(app, b, d)
-		return s, err
+		if err != nil {
+			done(s, err)
+			return
+		}
+		addEntries(s, d, b.SignIn, done)
+	})
+}
+
+// addEntries asks each sign-in screen in order whether it is open at this door, adds the open ones to s and then
+// calls done; a screen that cannot answer marks the server down.
+func addEntries(s view.Session, d view.BrowserDeps, screens []view.EntryScreen, done func(view.Session, error)) {
+	if len(screens) == 0 {
+		done(s, nil)
+		return
 	}
-	s.Screens, err = Screens(app, b, d)
-	if err != nil {
-		return s, err
-	}
-	for _, screen := range b.SignIn {
-		entry, open, err := screen(d)
+	screens[0](d, func(entry view.Entry, open bool, err error) {
 		if err != nil {
 			s.ServerDown = true
-			return s, nil
+			done(s, nil)
+			return
 		}
 		if open {
 			s.Entries = append(s.Entries, entry)
 		}
-	}
-	return s, nil
+		addEntries(s, d, screens[1:], done)
+	})
 }
 
 // sessionIdleSeconds locks an idle session.

@@ -15,6 +15,21 @@ import (
 	"webtyp.com/view"
 )
 
+// newSession is browser.NewSession for a test whose fake caller answers at once: what done received, or an error
+// when done never ran.
+func newSession(app appkit.App, b browser.Browser) (view.Session, error) {
+	var s view.Session
+	var err error
+	ran := false
+	browser.NewSession(app, b, func(got view.Session, e error) { s, err, ran = got, e, true })
+	if !ran {
+		return view.Session{}, errSessionNotDone
+	}
+	return s, err
+}
+
+var errSessionNotDone = errors.New("NewSession never called done")
+
 type noCaller struct{}
 
 func (noCaller) Call(router.Operation, model.Encodable, model.Decodable, func(error)) {}
@@ -44,7 +59,7 @@ func screensOf(ids ...string) func(view.BrowserDeps) []view.Screen {
 
 func TestNewSession_CarriesWhatTheAppIs(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1")}, browser.Module{Name: "b", Screens: screensOf("b1", "b2")})
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +78,7 @@ func TestNewSession_CarriesWhatTheAppIs(t *testing.T) {
 func TestNewSession_ScreensGetZoneIdsAndCountries(t *testing.T) {
 	var got view.BrowserDeps
 	app, b := browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { got = d; return nil }})
-	if _, err := browser.NewSession(app, b); err != nil {
+	if _, err := newSession(app, b); err != nil {
 		t.Fatal(err)
 	}
 	if got.Zone.Name() != "America/Santiago" || got.IDs == nil || got.Caller == nil {
@@ -75,7 +90,7 @@ func TestNewSession_ScreensShareOnePageOfRecords(t *testing.T) {
 	var callers []router.Caller
 	grab := func(d view.BrowserDeps) []view.Screen { callers = append(callers, d.Caller); return nil }
 	app, b := browserKit(browser.Module{Name: "a", Screens: grab}, browser.Module{Name: "b", Screens: grab})
-	if _, err := browser.NewSession(app, b); err != nil {
+	if _, err := newSession(app, b); err != nil {
 		t.Fatal(err)
 	}
 	if len(callers) != 2 || callers[0] != callers[1] {
@@ -103,7 +118,7 @@ func TestNewSession_WhatTheAppForgotIsNamed(t *testing.T) {
 	for _, c := range cases {
 		app, b := browserKit(browser.Module{Name: "a"})
 		c.change(&app, &b)
-		if _, err := browser.NewSession(app, b); !errors.Is(err, c.want) {
+		if _, err := newSession(app, b); !errors.Is(err, c.want) {
 			t.Errorf("%s: want %v, got %v", c.name, c.want, err)
 		}
 	}
@@ -111,7 +126,7 @@ func TestNewSession_WhatTheAppForgotIsNamed(t *testing.T) {
 
 func TestNewSession_WithoutSignInThereAreNoEntryScreens(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1")})
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +140,7 @@ func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t 
 	app.SignIn = []auth.Mode{&fakeMode{}, &fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true), fakeScreen(false)}
 	b.Caller = meCaller{}
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +157,7 @@ func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{me: &authority.Me{Id: "u1", Name: "Ana", Grants: []authority.MeGrant{{Resource: "patient", Actions: "r"}}}}
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +171,7 @@ func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{err: unreachableErr{}}
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}

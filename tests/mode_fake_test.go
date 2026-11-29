@@ -27,8 +27,8 @@ func (f *fakeMode) Build(p auth.Ports) (auth.Authenticator, error) {
 
 // fakeScreen is the entry screen of a fake mode, open or not at this door.
 func fakeScreen(open bool) view.EntryScreen {
-	return func(view.BrowserDeps) (view.Entry, bool, error) {
-		return view.Entry{Subtitle: "fake"}, open, nil
+	return func(_ view.BrowserDeps, done func(view.Entry, bool, error)) {
+		done(view.Entry{Subtitle: "fake"}, open, nil)
 	}
 }
 

@@ -12,7 +12,7 @@ func menuIDs(t *testing.T, menu []browser.MenuGroup) (string, error) {
 	t.Helper()
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1", "a2")}, browser.Module{Name: "b", Screens: screensOf("b1")})
 	b.Menu = menu
-	s, err := browser.NewSession(app, b)
+	s, err := newSession(app, b)
 	if err != nil {
 		return "", err
 	}

@@ -3,8 +3,8 @@ module webtyp.com/appkit
 go 1.26.8
 
 require (
-	webtyp.com/access v0.0.77
-	webtyp.com/auth v0.0.131
+	webtyp.com/access v0.0.78
+	webtyp.com/auth v0.0.136
 	webtyp.com/backoff v0.2.0
 	webtyp.com/country v0.0.2
 	webtyp.com/crud v0.0.20
@@ -27,7 +27,7 @@ require (
 	webtyp.com/storage v0.2.8
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.96
+	webtyp.com/view v0.6.97
 )
 
 require (
@@ -71,5 +71,5 @@ require (
 	webtyp.com/svg v0.3.43 // indirect
 	webtyp.com/user v0.3.14 // indirect
 	webtyp.com/webauthn v0.1.16 // indirect
-	webtyp.com/widget v0.6.53 // indirect
+	webtyp.com/widget v0.6.54 // indirect
 )
