@@ -76,6 +76,9 @@ func buildSignIn(d Deps, modes []auth.Mode, broker events.Broker, rbacSvc *rbac.
 		return nil, err
 	}
 	users.SetLog(d.Log)
+	if late, ok := d.SignInAccounts.(*lateAccounts); ok {
+		late.users = users
+	}
 	acc, err := access.New(access.Deps{
 		DB: d.DB, IDs: d.IDs, Users: users, Roles: rbacSvc, ProjectID: d.TenantID,
 		Assurance: model.AssuranceSingleFactor,

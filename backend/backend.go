@@ -85,11 +85,15 @@ type Notifier interface {
 
 // SignInAccounts gives a person the account they sign in with, from the credential the app's sign-in uses (a RUT
 // with trusted_ip): a staff module calls it when a professional is saved, so the person can sign in without a
-// second form. appkit passes Deps.SignInAccounts to it.
+// second form. When the person stops working there, SuspendSignIn ends their open sessions and refuses new ones;
+// ResumeSignIn lets them in again. appkit passes Deps.SignInAccounts to it.
 //
 //	userID, err := d.SignInAccounts.GiveSignIn("8.123.456-6", "Dra. Ana Rojas")
+//	err = d.SignInAccounts.SuspendSignIn(userID) // «Activo» unticked in the staff screen
 type SignInAccounts interface {
 	GiveSignIn(credential, name string) (userID string, err error)
+	SuspendSignIn(userID string) error
+	ResumeSignIn(userID string) error
 }
 
 // Deps is what every module gets from appkit: the database, ids, events, the installation's tenant and time zone,
