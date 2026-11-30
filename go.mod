@@ -14,7 +14,7 @@ require (
 	webtyp.com/externalcalls v0.2.0
 	webtyp.com/fmt v1.0.4
 	webtyp.com/lang v0.1.22
-	webtyp.com/mcp v0.3.36
+	webtyp.com/mcp v0.3.37
 	webtyp.com/model v0.2.27
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
