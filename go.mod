@@ -18,7 +18,7 @@ require (
 	webtyp.com/model v0.2.27
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
-	webtyp.com/orm v0.12.42
+	webtyp.com/orm v0.12.45
 	webtyp.com/rbac v0.0.52
 	webtyp.com/router v0.5.11
 	webtyp.com/rpc v0.2.31
