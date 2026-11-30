@@ -21,7 +21,7 @@ require (
 	webtyp.com/orm v0.12.42
 	webtyp.com/rbac v0.0.52
 	webtyp.com/router v0.5.11
-	webtyp.com/rpc v0.2.30
+	webtyp.com/rpc v0.2.31
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
 	webtyp.com/storage v0.2.8
