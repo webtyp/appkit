@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"webtyp.com/auth"
 	"webtyp.com/appkit/backend"
+	"webtyp.com/auth"
 	"webtyp.com/model"
 )
 
@@ -21,13 +21,18 @@ func (g *givingMode) Build(p auth.Ports) (auth.Authenticator, error) {
 
 type givingAuthenticator struct{ fakeAuthenticator }
 
-func (givingAuthenticator) GiveSignIn(credential, name string) (string, error) { return "user-of-" + credential, nil }
+func (givingAuthenticator) GiveSignIn(credential, name string) (string, error) {
+	return "user-of-" + credential, nil
+}
 
 // A module built BEFORE the sign-in keeps Deps.SignInAccounts and, once Build finishes, it gives accounts through the
 // app's mode. With no mode able to give them it answers ErrNoAccountGiver, never an empty user.
 func TestSignInAccounts_ReachTheModeAfterBuild(t *testing.T) {
 	var got backend.SignInAccounts
-	capture := func(d backend.Deps) (model.ModuleNaming, error) { got = d.SignInAccounts; return namedMod{"staff"}, nil }
+	capture := func(d backend.Deps) (model.ModuleNaming, error) {
+		got = d.SignInAccounts
+		return namedMod{"staff"}, nil
+	}
 
 	app, b, s := kit(part("staff", capture))
 	app.SignIn = []auth.Mode{&givingMode{}}

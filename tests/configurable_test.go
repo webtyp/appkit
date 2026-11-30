@@ -175,19 +175,21 @@ func TestBuild_ResolvesModuleUseFromUserRoles(t *testing.T) {
 
 type probeRow struct{ ID string }
 
-func (*probeRow) ModelName() string     { return "room" }
-func (*probeRow) Schema() []model.Field { return []model.Field{{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}} }
-func (r *probeRow) Pointers() []any     { return []any{&r.ID} }
-func (r *probeRow) IsNil() bool         { return r == nil }
-func (r *probeRow) EncodeFields(w model.FieldWriter) { w.String("id", r.ID) }
+func (*probeRow) ModelName() string { return "room" }
+func (*probeRow) Schema() []model.Field {
+	return []model.Field{{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}}
+}
+func (r *probeRow) Pointers() []any                   { return []any{&r.ID} }
+func (r *probeRow) IsNil() bool                       { return r == nil }
+func (r *probeRow) EncodeFields(w model.FieldWriter)  { w.String("id", r.ID) }
 func (r *probeRow) DecodeFields(rd model.FieldReader) { r.ID, _ = rd.String("id") }
 
 type probeList []*probeRow
 
-func (l *probeList) Len() int               { return len(*l) }
-func (l *probeList) At(i int) model.Fielder { return (*l)[i] }
-func (l *probeList) Append() model.Fielder  { r := &probeRow{}; *l = append(*l, r); return r }
-func (l *probeList) IsNil() bool            { return l == nil }
+func (l *probeList) Len() int                         { return len(*l) }
+func (l *probeList) At(i int) model.Fielder           { return (*l)[i] }
+func (l *probeList) Append() model.Fielder            { r := &probeRow{}; *l = append(*l, r); return r }
+func (l *probeList) IsNil() bool                      { return l == nil }
 func (l *probeList) FielderSlice() model.FielderSlice { return l }
 func (l *probeList) EncodeFields(model.FieldWriter)   {}
 func (l *probeList) DecodeFields(model.FieldReader)   {}
@@ -197,7 +199,7 @@ type useProbeMod struct {
 	onRead func(crud.CurrentUser)
 }
 
-func (m *useProbeMod) ModelName() string                 { return m.def.Name }
+func (m *useProbeMod) ModelName() string                  { return m.def.Name }
 func (m *useProbeMod) Definition() model.ModuleDefinition { return m.def }
 func (m *useProbeMod) MountOperations(r crud.Registry) {
 	r.AddReadOnlyEntity(&probeRow{}, nil, func(a crud.CurrentUser, _ crud.ReadArgs, _ model.Model) (model.ModelSlice, error) {

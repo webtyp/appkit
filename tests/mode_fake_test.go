@@ -2,7 +2,7 @@ package tests
 
 import (
 	"webtyp.com/auth"
-	"webtyp.com/auth/authority"
+	"webtyp.com/auth/me"
 	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/view"
@@ -39,9 +39,9 @@ func (fakeAuthenticator) Mount(r router.Router) {
 	r.Post(pathFakeLogin, func(router.Context) {}).Public()
 }
 
-// meCaller answers who is signed in: me when set, otherwise err (nil err and nil me = nobody).
+// meCaller answers who is signed in: who when set, otherwise err (nil err and nil who = nobody).
 type meCaller struct {
-	me  *authority.Me
+	who *me.Me
 	err error
 }
 
@@ -55,9 +55,9 @@ type deniedErr struct{}
 func (deniedErr) Error() string { return "denied" }
 
 func (c meCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(error)) {
-	if c.me != nil {
-		if list, ok := into.(*authority.MeList); ok {
-			*list = authority.MeList{c.me}
+	if c.who != nil {
+		if list, ok := into.(*me.MeList); ok {
+			*list = me.MeList{c.who}
 		}
 		done(nil)
 		return

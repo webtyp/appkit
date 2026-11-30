@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	accessui "webtyp.com/access/ui"
-	"webtyp.com/auth/authority"
+	"webtyp.com/auth/me"
 	"webtyp.com/dom"
 
 	"webtyp.com/appkit"
@@ -57,7 +57,7 @@ func Run(app appkit.App, b Browser, layout view.Layout) {
 // NewSession builds what a layout draws and hands it to done: the app's name, the connection to the server, the zone,
 // the menu screens, who is signed in, the entry screens of Browser.SignIn open at this door, and how to sign out. It
 // never names a mode, a route or an operation: each screen comes from the mode's own browser package
-// (view.EntryScreen) and authority answers who is signed in (D75). It never waits for the server: done runs when the
+// (view.EntryScreen) and auth/me reads who is signed in (D75). It never waits for the server: done runs when the
 // last answer arrives.
 //
 //	browser.NewSession(config.App, screens.Browser, func(s view.Session, err error) { … })
@@ -76,9 +76,9 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		done(s, err)
 		return
 	}
-	s.SignOut = func() { authority.SignOut(func() { dom.Navigate("") }) }
+	s.SignOut = func() { me.SignOut(func() { dom.Navigate("") }) }
 	s.IdleSeconds = sessionIdleSeconds
-	authority.ReadMe(b.Caller, func(me authority.Me, ok bool, err error) {
+	me.Read(b.Caller, func(who me.Me, ok bool, err error) {
 		switch {
 		case err != nil:
 			s.ServerDown = true
@@ -86,7 +86,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			done(s, err)
 			return
 		case ok:
-			s.User = view.User{ID: me.Id, Name: me.Name, Avatar: me.Avatar, Grants: me.GrantList()}
+			s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
 			d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
 			s.Notices = d.Notices
 			s.Screens, err = Screens(app, b, d)

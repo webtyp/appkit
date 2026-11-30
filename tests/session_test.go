@@ -8,7 +8,7 @@ import (
 	"webtyp.com/appkit"
 	"webtyp.com/appkit/browser"
 	"webtyp.com/auth"
-	"webtyp.com/auth/authority"
+	"webtyp.com/auth/me"
 	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/unixid"
@@ -156,7 +156,7 @@ func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
 	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
-	b.Caller = meCaller{me: &authority.Me{Id: "u1", Name: "Ana", Grants: []authority.MeGrant{{Resource: "patient", Actions: "r"}}}}
+	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
