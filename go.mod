@@ -20,7 +20,7 @@ require (
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.45
 	webtyp.com/rbac v0.0.52
-	webtyp.com/router v0.5.11
+	webtyp.com/router v0.5.13
 	webtyp.com/rpc v0.2.31
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
@@ -67,7 +67,7 @@ require (
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/keyring v0.2.9 // indirect
 	webtyp.com/sqlt v0.0.21 // indirect
-	webtyp.com/sse v0.2.61
+	webtyp.com/sse v0.2.66
 	webtyp.com/svg v0.3.43 // indirect
 	webtyp.com/user v0.3.14 // indirect
 	webtyp.com/webauthn v0.1.16 // indirect
