@@ -19,7 +19,7 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.45
-	webtyp.com/rbac v0.0.52
+	webtyp.com/rbac v0.0.58
 	webtyp.com/router v0.5.13
 	webtyp.com/rpc v0.2.31
 	webtyp.com/securityevent v0.0.2
