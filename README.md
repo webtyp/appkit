@@ -42,7 +42,7 @@ var App = appkit.App{
 
 ```go
 var Backend = backend.Backend{
-	Events: &inprocess.Broker{}, API: rpc.JSON{}, Agents: mcp.Tools{Allowed: MCPTools()},
+	Events: &inprocess.Broker{}, API: rpc.JSON{}, Agents: mcp.Tools{}, // tools for what App.OpenToAgents opens
 	Modules: []backend.Module{
 		{Name: catalog.Definition.Name, Build: func(d backend.Deps) (model.ModuleNaming, error) {
 			return catalog.New(d.DB, catalog.Deps{IDs: d.IDs, Publisher: d.Events, TenantID: d.TenantID})

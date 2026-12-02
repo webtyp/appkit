@@ -342,7 +342,11 @@ func (out *Built) Mount(r router.Router, mounts ...func(r router.Router, policy 
 		return err
 	}
 	if b.Agents != nil {
-		if err := b.Agents.MountTools(r, out.app.TenantID, out.Authorize, out.d.Events, out.ops); err != nil {
+		tools, err := agentTools(out.app, out.Authorize, out.d.Events, out.ops)
+		if err != nil {
+			return err
+		}
+		if err := b.Agents.MountTools(r, out.app.TenantID, out.Authorize, tools); err != nil {
 			return err
 		}
 	}

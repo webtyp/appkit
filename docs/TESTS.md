@@ -32,8 +32,10 @@
 | [TestMount_PublishesTheOperationsThroughTheAPI](../tests/kit_test.go) | Mount publishes the operations through Backend.API |
 | [TestMount_AnonymousIsDenied](../tests/kit_test.go) | an anonymous caller is refused with 403 |
 | [TestMount_NoAgentsNoMCPEndpoint](../tests/kit_test.go) | without Backend.Agents no MCP endpoint is mounted |
-| [TestMount_AgentsOpenOnlyTheAllowedTools](../tests/kit_test.go) | Agents expose only the operations in Allowed |
-| [TestMount_AgentsWithNothingAllowedListNothing](../tests/kit_test.go) | Agents with nothing allowed list zero tools |
+| [TestMount_AgentsSeeWhatTheAppOpened](../tests/kit_test.go) | an entity in OpenToAgents becomes one MCP tool per offered action, and the call runs through crud |
+| [TestMount_AgentToolNeedsThePersonsPermission](../tests/kit_test.go) | an agent tool runs only with the person's own permission |
+| [TestAgentOperations_RefusesWhatTheAppCannotOpen](../tests/kit_test.go) | OpenToAgents refuses an entity no module holds, or one that offers nothing |
+| [TestMount_AgentsWithNothingOpenListNothing](../tests/kit_test.go) | Agents with nothing open list zero tools |
 | [TestMount_PublicActionIsMountedPublic](../tests/kit_test.go) | a Public action is mounted with AccessPublic |
 | [TestMount_PublicActionNoModuleOffersIsAnError](../tests/kit_test.go) | a Public action no module offers is rpc.ErrPublicNotMounted |
 | [TestMount_TheAppsOwnRoutesAndExtraMountsAreMounted](../tests/kit_test.go) | Backend.Routes and the extra mounts are mounted |

@@ -407,21 +407,64 @@ func TestMount_NoAgentsNoMCPEndpoint(t *testing.T) {
 	}
 }
 
-func TestMount_AgentsOpenOnlyTheAllowedTools(t *testing.T) {
-	op := router.Operation{Module: "fake", Entity: "fake", Action: model.Read}
+// agentKit is fakeKit whose app opens the fake entity to agents, offering Read.
+func agentKit() (appkit.App, backend.Backend, backend.Server) {
 	app, b, s := fakeKit()
-	b.Agents = mcp.Tools{Allowed: []mcp.ToolName{mcp.ToolNameOf(op)}}
-	r, err := mounted(t, app, b, s, fakeAuthn("test-user"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	status, body := post(r, mcp.MCPPath, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
-	if status != 200 || !strings.Contains(body, op.String()) {
-		t.Fatalf("tools/list must contain %s, got %d %s", op.String(), status, body)
+	app.Modules = []model.ModuleDefinition{fakeOps{}.Definition()}
+	app.SignIn = []auth.Mode{&fakeMode{}}
+	def := fakeOps{}.Definition().Entities[0]
+	def.OfferedToAgents = model.Read
+	app.OpenToAgents = []*model.Definition{&def}
+	b.Agents = mcp.Tools{}
+	return app, b, s
+}
+
+// signedInWithMFA is a session whose person proved a second factor, as an MCP call from the Internet needs.
+func signedInWithMFA(userID string) router.Middleware {
+	return func(next router.HandlerFunc) router.HandlerFunc {
+		return func(ctx router.Context) {
+			ctx.SetUserID(userID)
+			ctx.SetAssurance(model.AssuranceMultiFactor)
+			next(ctx)
+		}
 	}
 }
 
-func TestMount_AgentsWithNothingAllowedListNothing(t *testing.T) {
+func TestMount_AgentsSeeWhatTheAppOpened(t *testing.T) {
+	app, b, s := agentKit()
+	b.Modules[0].DefaultGrants = []model.Grant{{Resource: "fake", Actions: model.Read}}
+	built := build(t, app, b, s)
+	r := &mock.Router{}
+	r.Configure(mock.Config{Authn: signedInWithMFA("test-user"), Authorize: built.Authorize})
+	if err := built.Mount(r); err != nil {
+		t.Fatal(err)
+	}
+	status, body := post(r, mcp.MCPPath, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+	if status != 200 || !strings.Contains(body, `"name":"fake.fake.read"`) || !strings.Contains(body, `"readOnlyHint":true`) {
+		t.Fatalf("tools/list must contain fake.fake.read, read-only, got %d %s", status, body)
+	}
+	status, body = post(r, mcp.MCPPath, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"fake.fake.read","arguments":{"search":""}}}`)
+	if status != 200 || strings.Contains(body, `"error"`) {
+		t.Fatalf("tools/call must run the read, got %d %s", status, body)
+	}
+}
+
+// Without a grant the tool exists but the person may not use it: the agent gets «forbidden», nothing runs.
+func TestMount_AgentToolNeedsThePersonsPermission(t *testing.T) {
+	app, b, s := agentKit()
+	built := build(t, app, b, s)
+	r := &mock.Router{}
+	r.Configure(mock.Config{Authn: signedInWithMFA("test-user"), Authorize: built.Authorize})
+	if err := built.Mount(r); err != nil {
+		t.Fatal(err)
+	}
+	_, body := post(r, mcp.MCPPath, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"fake.fake.read","arguments":{}}}`)
+	if !strings.Contains(body, `"forbidden"`) {
+		t.Fatalf("a person without the grant must be refused, got %s", body)
+	}
+}
+
+func TestMount_AgentsWithNothingOpenListNothing(t *testing.T) {
 	app, b, s := fakeKit()
 	b.Agents = mcp.Tools{}
 	r, err := mounted(t, app, b, s, nil)
@@ -431,6 +474,19 @@ func TestMount_AgentsWithNothingAllowedListNothing(t *testing.T) {
 	status, body := post(r, mcp.MCPPath, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	if status != 200 || !strings.Contains(body, `"tools":[]`) {
 		t.Fatalf("zero tools expected, got %d %s", status, body)
+	}
+}
+
+func TestAgentOperations_RefusesWhatTheAppCannotOpen(t *testing.T) {
+	app, _, _ := agentKit()
+	app.Modules = nil
+	if _, err := app.AgentOperations(); err == nil {
+		t.Error("an entity no module of the app holds must be refused")
+	}
+	app, _, _ = agentKit()
+	app.OpenToAgents[0].OfferedToAgents = 0
+	if _, err := app.AgentOperations(); err == nil {
+		t.Error("an entity that offers nothing must be refused")
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"webtyp.com/crud"
 	"webtyp.com/events"
 	"webtyp.com/fmt"
+	"webtyp.com/mcp"
 	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/router"
@@ -29,11 +30,11 @@ var (
 // Backend is what runs in the backend, the same in the native server and in a Worker: how each module is built, the
 // transports and the broker. The database and the ids depend on the platform and live in Server.
 //
-//	var Backend = backend.Backend{Events: &inprocess.Broker{}, API: rpc.JSON{}, Agents: mcp.Tools{Allowed: MCPTools()}, Modules: parts}
+//	var Backend = backend.Backend{Events: &inprocess.Broker{}, API: rpc.JSON{}, Agents: mcp.Tools{}, Modules: parts}
 type Backend struct {
 	Events  events.Broker         // the notices between modules, in the same process (inprocess.Broker{})
 	API     API                   // publishes the operations (rpc.JSON{})
-	Agents  Agents                // lets an agent call some of them (mcp.Tools{Allowed: …}); nil = no agent endpoint
+	Agents  Agents                // lets an AI agent use what App.OpenToAgents opens (mcp.Tools{}); nil = no agent endpoint
 	Public  []crud.Public         // actions visitors may call without a session; nil = none
 	Routes  func(r router.Router) // the app's own routes; nil = none
 	Modules []Module              // how each module of App.Modules is built, found by Name
@@ -63,9 +64,9 @@ type API interface {
 	MountOperations(r router.Router, ops []crud.Module, public []crud.Public, pub events.Publisher, log func(...any)) error
 }
 
-// Agents publishes the operations an agent may call. mcp.Tools{Allowed: …} is the one the apps use.
+// Agents publishes the tools appkit built from App.OpenToAgents. mcp.Tools{} is the one the apps use.
 type Agents interface {
-	MountTools(r router.Router, name string, authorize model.Authorizer, pub events.Publisher, ops []crud.Module) error
+	MountTools(r router.Router, name string, authorize model.Authorizer, tools []mcp.Tool) error
 }
 
 // Parts lets one module build several values (people, roles, administration): appkit adds each part to the built
@@ -107,11 +108,11 @@ type Deps struct {
 	// SignInAccounts gives a person their sign-in account; nil when the app has no sign-in. It answers once the
 	// sign-in is built (after the modules): a module calls it from an operation, never while being built.
 	SignInAccounts SignInAccounts
-	TenantID   string
-	Zone       time.Zone       // the installation's zone (App.Timezone), loaded once: every local date and hour comes from it
-	Countries  country.Catalog // the installation's countries (App.Countries): the default country and which come first
-	Log        func(...any)    // the app's log (App.Log); never nil
-	Queue      crud.CallQueue
+	TenantID       string
+	Zone           time.Zone       // the installation's zone (App.Timezone), loaded once: every local date and hour comes from it
+	Countries      country.Catalog // the installation's countries (App.Countries): the default country and which come first
+	Log            func(...any)    // the app's log (App.Log); never nil
+	Queue          crud.CallQueue
 
 	built *[]builtModule
 }

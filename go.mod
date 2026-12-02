@@ -4,6 +4,7 @@ go 1.26.8
 
 require (
 	webtyp.com/access v0.0.79
+	webtyp.com/agenttools v0.0.2
 	webtyp.com/auth v0.0.140
 	webtyp.com/backoff v0.2.0
 	webtyp.com/country v0.0.2
@@ -12,10 +13,10 @@ require (
 	webtyp.com/dom v0.13.34
 	webtyp.com/events v0.1.15
 	webtyp.com/externalcalls v0.2.0
-	webtyp.com/fmt v1.0.4
-	webtyp.com/lang v0.1.22
-	webtyp.com/mcp v0.3.37
-	webtyp.com/model v0.2.27
+	webtyp.com/fmt v1.0.5
+	webtyp.com/lang v0.1.23
+	webtyp.com/mcp v0.3.40
+	webtyp.com/model v0.2.28
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.45
@@ -52,11 +53,11 @@ require (
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.6 // indirect
-	webtyp.com/context v0.0.23 // indirect
+	webtyp.com/context v0.0.23
 	webtyp.com/crypto v0.0.33 // indirect
 	webtyp.com/css v0.4.35 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
-	webtyp.com/definitioncheck v0.0.3 // indirect
+	webtyp.com/definitioncheck v0.0.11
 	webtyp.com/env v0.1.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/fetch v0.1.33 // indirect
