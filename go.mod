@@ -4,7 +4,7 @@ go 1.26.8
 
 require (
 	webtyp.com/access v0.0.79
-	webtyp.com/agenttools v0.0.2
+	webtyp.com/agenttools v0.0.5
 	webtyp.com/auth v0.0.140
 	webtyp.com/backoff v0.2.0
 	webtyp.com/country v0.0.2
@@ -16,12 +16,12 @@ require (
 	webtyp.com/fmt v1.0.5
 	webtyp.com/lang v0.1.23
 	webtyp.com/mcp v0.3.40
-	webtyp.com/model v0.2.28
+	webtyp.com/model v0.2.29
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.45
 	webtyp.com/rbac v0.0.58
-	webtyp.com/router v0.5.13
+	webtyp.com/router v0.5.14
 	webtyp.com/rpc v0.2.32
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
@@ -33,6 +33,7 @@ require (
 
 require (
 	webtyp.com/html v0.0.33 // indirect
+	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/palette v0.0.6 // indirect
 )
 

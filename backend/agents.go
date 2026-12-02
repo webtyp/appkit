@@ -12,10 +12,11 @@ import (
 	"webtyp.com/router"
 )
 
-const (
-	errAgentNotPermitted = "the person this agent acts for has no permission for this; an administrator can grant it in Roles: "
-	errAgentNoAnswer     = "the tool finished without an answer; nothing was changed by it: "
-)
+const errAgentNoAnswer = "the tool finished without an answer; nothing was changed by it: "
+
+// errAgentNotPermitted is a refusal of kind model.ErrorForbidden: agenttools tells the agent, in plain words, which action
+// the person may not do.
+const errAgentNotPermitted model.Forbidden = "the person this agent acts for has no permission for this; an administrator can grant it in Roles"
 
 // agentTools builds one MCP tool per action the app opened to agents (App.OpenToAgents), with webtyp.com/agenttools.
 // Each call runs as the person of the MCP session, through the same crud operations a screen uses.
@@ -78,7 +79,7 @@ func (c permittedCaller) allowed(op router.Operation) bool {
 
 func (c permittedCaller) Call(op router.Operation, args model.Encodable, into model.Decodable, done func(error)) {
 	if !c.allowed(op) {
-		done(fmt.Err(errAgentNotPermitted, op.String()))
+		done(errAgentNotPermitted)
 		return
 	}
 	c.inner.Call(op, args, into, done)
