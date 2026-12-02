@@ -11,6 +11,7 @@ import (
 	"webtyp.com/fmt"
 	"webtyp.com/model"
 	"webtyp.com/orm"
+	"webtyp.com/preferences/mine"
 	"webtyp.com/rbac"
 	"webtyp.com/router"
 	"webtyp.com/securityevent"
@@ -131,6 +132,7 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 	hasSignIn := len(out.app.SignIn) > 0
 	if hasSignIn {
 		grants = append(grants, authority.DefaultGrants...)
+		grants = append(grants, mine.DefaultGrants...)
 	} else {
 		out.app.Log(msgNoSignIn)
 	}
@@ -163,6 +165,12 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 			*ops = append(*ops, o)
 		}
 	}
+	prefs, err := mine.New(d.DB, d.IDs, out.app.TenantID) // each person's preferences: every app with a sign-in has them
+	if err != nil {
+		return err
+	}
+	*d.built = append(*d.built, builtModule{name: mine.Definition.Name, v: prefs})
+	*ops = append(*ops, prefs)
 	out.api = append(out.api, si.users)
 	out.Authn, out.Authorize = si.authn, si.authz
 	return nil

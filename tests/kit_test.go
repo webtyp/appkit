@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	trustedip "webtyp.com/auth/trusted_ip"
+	"webtyp.com/preferences/mine"
 
 	"webtyp.com/appkit"
 	"webtyp.com/appkit/backend"
@@ -610,6 +611,32 @@ func TestMount_EverySignedInPersonReadsMe(t *testing.T) {
 	}
 	if status, body := get(anonymous, path); status != 403 && status != 401 {
 		t.Fatalf("without a session me must be refused, got %d (%s)", status, body)
+	}
+}
+
+// Every app with a sign-in keeps each person's preferences (webtyp/preferences): the app lists no module for it.
+func TestMount_EverySignedInPersonKeepsTheirPreferences(t *testing.T) {
+	app, b, s := fakeKit()
+	app.SignIn = []auth.Mode{&fakeMode{}}
+	built := build(t, app, b, s)
+	path := rpc.DefaultPrefix + "/" + mine.Definition.Name + "/" + mine.PreferenceModel.Name
+
+	signedIn := &mock.Router{}
+	signedIn.Configure(mock.Config{Authn: fakeAuthn("ana"), Authorize: built.Authorize})
+	if err := built.Mount(signedIn); err != nil {
+		t.Fatal(err)
+	}
+	if status, body := get(signedIn, path); status != 200 {
+		t.Fatalf("a signed-in person must read their own preferences, got %d (%s)", status, body)
+	}
+
+	anonymous := &mock.Router{}
+	anonymous.Configure(mock.Config{Authorize: built.Authorize})
+	if err := built.Mount(anonymous); err != nil {
+		t.Fatal(err)
+	}
+	if status, body := get(anonymous, path); status != 403 && status != 401 {
+		t.Fatalf("without a session preferences must be refused, got %d (%s)", status, body)
 	}
 }
 

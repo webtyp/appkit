@@ -55,6 +55,7 @@
 | [TestNewSession_ServerDownIsNotTheEntryScreen](../tests/session_test.go) | when who-am-I gets no answer, Session.ServerDown and no entry screens (D76) |
 | [TestMount_EachModeBringsItsOwnRoutes](../tests/kit_test.go) | with SignIn, Mount publishes each mode's own routes and the shared sign-out |
 | [TestMount_EverySignedInPersonReadsMe](../tests/kit_test.go) | anyone signed in passes the permission of the crud read me (rbac); without a session it is refused |
+| [TestMount_EverySignedInPersonKeepsTheirPreferences](../tests/kit_test.go) | every app with a sign-in mounts webtyp/preferences: anyone signed in reads their own preferences; without a session it is refused |
 | [TestMount_WithoutSignInThereAreNoSessionRoutes](../tests/kit_test.go) | Sin `SignIn` no hay rutas de sesión |
 | [TestBuild_TrustedIPModeUsesTheAppsRegister](../tests/kit_test.go) | the real trusted_ip mode through appkit: the first administrator reaches the app's register with the setup IP, and each sign-in asks it about the caller's IP |
 | [TestBuild_RejectsUnsupportedIndustry](../tests/configurable_test.go) | Build rejects a module that does not support App.Industry with ErrUnsupportedIndustry |

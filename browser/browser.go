@@ -9,7 +9,10 @@ import (
 
 	"webtyp.com/appkit"
 	"webtyp.com/fmt"
+	"webtyp.com/lang"
 	"webtyp.com/model"
+	"webtyp.com/preferences"
+	"webtyp.com/preferences/mine"
 	"webtyp.com/router"
 	"webtyp.com/time"
 	"webtyp.com/view"
@@ -68,6 +71,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		return
 	}
 
+	applyLanguage(app.Log)
 	records := view.NewRecords().Caller(b.Caller) // one page of records: what one saves the others see
 	d.Caller = records
 	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, Log: app.Log}
@@ -76,7 +80,14 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		done(s, err)
 		return
 	}
-	s.SignOut = func() { me.SignOut(func() { dom.Navigate("") }) }
+	s.SignOut = func() {
+		me.SignOut(func() {
+			if err := preferences.ForgetPerson(); err != nil { // the next person sees the app's defaults
+				app.Log("appkit:", err)
+			}
+			dom.Navigate("")
+		})
+	}
 	s.IdleSeconds = sessionIdleSeconds
 	me.Read(b.Caller, func(who me.Me, ok bool, err error) {
 		switch {
@@ -87,10 +98,12 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			return
 		case ok:
 			s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
-			d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
-			s.Notices = d.Notices
-			s.Screens, err = Screens(app, b, d)
-			done(s, err)
+			loadPreferences(app, b.Caller, who.Id, func() {
+				d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
+				s.Notices = d.Notices
+				s.Screens, err = Screens(app, b, d)
+				done(s, err)
+			})
 			return
 		}
 		s.Screens, err = Screens(app, b, d)
@@ -99,6 +112,44 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			return
 		}
 		addEntries(s, d, b.SignIn, done)
+	})
+}
+
+// applyLanguage opens the page in the language its person chose (preferences.Language), before anything is drawn;
+// a language the page no longer offers is forgotten and the app's own applies.
+func applyLanguage(log func(...any)) {
+	code, ok := preferences.Language.Get()
+	if !ok {
+		return
+	}
+	if err := lang.ChooseLanguage(code); err != nil {
+		log("appkit:", err)
+		if err := preferences.Language.Forget(); err != nil {
+			log("appkit:", err)
+		}
+	}
+}
+
+// loadPreferences brings the signed-in person's choices to this browser and sends theirs to the server from now on,
+// then calls next. When their language is not the one the page opened in, the page reloads once in theirs. A server
+// that cannot answer leaves the browser's copy as it was: the page still opens.
+func loadPreferences(app appkit.App, caller router.Caller, userID string, next func()) {
+	preferences.SaveWith(mine.Saver(caller, userID, app.Log))
+	mine.Read(caller, func(saved []preferences.Saved, err error) {
+		if err != nil {
+			app.Log("appkit:", err)
+			next()
+			return
+		}
+		before, _ := preferences.Language.Get()
+		if err := preferences.Fill(saved); err != nil {
+			app.Log("appkit:", err)
+		}
+		if after, _ := preferences.Language.Get(); after != before {
+			dom.Navigate("") // their language: every text is drawn again
+			return
+		}
+		next()
 	})
 }
 

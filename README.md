@@ -86,6 +86,10 @@ err = built.Mount(srv.Router(), devtools.Server(services.Schema)...)
 What any signed-in person may do with a module is `backend.Module.DefaultGrants`, ensured at boot on `rbac.RoleAuthenticated` with the rbac that `appkit` builds itself.
 When entities declare `ExternalCalls`, `Build` creates the durable queue (`webtyp.com/externalcalls`), fills `Deps.Queue`, sets `crud.SetDefaultQueue` and starts the periodic executor. They need the `queued_call` table: the generated `config/services/migrations.go` always migrates it (`webtyp.com/externalcalls/migrate`), so the app writes nothing.
 
+### Each person's preferences
+
+An app with a sign-in keeps each person's preferences ([webtyp/preferences](https://github.com/webtyp/preferences)) without listing a module: `Build` builds `preferences/mine` and grants every signed-in person their own (the generated `migrations.go` creates its table). In the browser, `NewSession` opens the page in the chosen language (`preferences.Language`) before drawing, fills the browser's copy with the person's choices once they are known (reloading once if their language differs) and erases it when they sign out.
+
 ### Importing history
 
 `backend.BuildModules(config.App, services.Backend, services.Server, tx)` builds the modules on a transaction (the sign-in is not built): an import finds them with `FindBuiltModule` and every write rolls back with it.
