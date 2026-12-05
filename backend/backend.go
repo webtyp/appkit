@@ -25,6 +25,7 @@ var (
 	ErrNoModuleBuilt  = fmt.Err("appkit: no module with that name is built — list it before the one that needs it in App.Modules")
 	ErrNoBuildFunc    = fmt.Err("appkit: a BackendModule has no Build — set how the module is constructed")
 	ErrNoGrantsTarget = fmt.Err("appkit: a module declares DefaultGrants but the database has no rbac to hold them")
+	ErrFilesR2NotBuilt = fmt.Err("appkit: FILES_LOCATION r2://… needs the R2 client, which is not built yet — use a folder on this machine")
 )
 
 // Backend is what runs in the backend, the same in the native server and in a Worker: how each module is built, the
@@ -47,6 +48,16 @@ type Module struct {
 	Name          string
 	Build         func(d Deps) (model.ModuleNaming, error)
 	DefaultGrants []model.Grant // what any signed-in person may do with this module (granted to rbac.RoleAuthenticated)
+}
+
+// Locations says where the app keeps its data; the generated main reads it from the environment: Database from
+// DATABASE_URL, Files from FILES_LOCATION. Empty Database = no database. Empty Files = no files store: a module with a
+// file field (input.ImageFile…) then refuses to start, naming FILES_LOCATION.
+//
+//	backend.Locations{Database: env.Get("DATABASE_URL"), Files: env.Get("FILES_LOCATION")}
+type Locations struct {
+	Database string // the database address (a postgres URL, a sqlite path)
+	Files    string // a folder on this machine that keeps uploaded files; it must exist
 }
 
 // Server is what only the native server decides, because it depends on the platform: a Worker has its own (config/edge.go).

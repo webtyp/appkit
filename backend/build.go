@@ -37,7 +37,7 @@ const (
 // Built is the app built but not yet serving: what the server's HTTP layer needs (Authn, Authorize, Policy) and Mount,
 // which publishes the operations. The main creates the HTTP server in between, because httpd.Config needs those three.
 //
-//	built, err := backend.Build(config.App, services.Backend, services.Server, dsn, services.Schema)
+//	built, err := backend.Build(config.App, services.Backend, services.Server, backend.Locations{Database: dsn, Files: dir}, services.Schema)
 type Built struct {
 	Authn     router.Middleware      // who the caller is (session); nil without sign-in
 	Authorize model.Authorizer       // what the caller may do; denies everything without sign-in
@@ -55,8 +55,9 @@ type Built struct {
 // App.Modules order, builds the sign-in and starts the external calls. It does not listen.
 //
 // With a database it also logs, one line each, the columns schema's models no longer have but that still hold
-// data; it never drops them and never refuses to start. dsn "" = no database: nothing is built and everything is denied.
-func Build(app appkit.App, b Backend, s Server, dsn string, schema ddl.Schema) (*Built, error) {
+// data; it never drops them and never refuses to start. where.Database "" = no database: nothing is built and everything
+// is denied. where.Files is the folder of uploaded files, given to every entity with a file field (crud.SetDefaultFiles).
+func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Schema) (*Built, error) {
 	if err := check(app, b, s); err != nil {
 		return nil, err
 	}
@@ -78,6 +79,15 @@ func Build(app appkit.App, b Backend, s Server, dsn string, schema ddl.Schema) (
 		}
 	}
 
+	var store crud.FileStore
+	if where.Files != "" {
+		if store, err = openFiles(where.Files); err != nil {
+			return nil, err
+		}
+	}
+	crud.SetDefaultFiles(store)
+
+	dsn := where.Database
 	if dsn == "" {
 		app.Log(msgNoDatabase)
 		out.d = d

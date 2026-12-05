@@ -53,7 +53,7 @@ func kit(parts ...backend.Module) (appkit.App, backend.Backend, backend.Server) 
 
 func build(t *testing.T, app appkit.App, b backend.Backend, s backend.Server) *backend.Built {
 	t.Helper()
-	built, err := backend.Build(app, b, s, "mem", ddl.Schema{})
+	built, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{})
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -103,7 +103,7 @@ func TestFindBuiltModule_ProviderAfterConsumerNamesTheMissingOne(t *testing.T) {
 		}),
 		part("provider", returns(providerMod{namedMod{"provider"}})),
 	)
-	_, err := backend.Build(app, b, s, "mem", ddl.Schema{})
+	_, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{})
 	if !errors.Is(err, backend.ErrNoModuleBuilt) || !strings.Contains(err.Error(), "provider") || !strings.HasPrefix(err.Error(), "consumer: ") {
 		t.Fatalf("want ErrNoModuleBuilt naming provider, prefixed by consumer, got %v", err)
 	}
@@ -125,7 +125,7 @@ func TestBuild_ModulesAreBuiltInAppOrder(t *testing.T) {
 func TestBuild_ModuleWithoutItsPartIsAnError(t *testing.T) {
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
 	app.Modules = append(app.Modules, model.ModuleDefinition{Name: "orphan"})
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, backend.ErrNoPart) || !strings.Contains(err.Error(), "orphan") {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, backend.ErrNoPart) || !strings.Contains(err.Error(), "orphan") {
 		t.Fatalf("want ErrNoPart naming orphan, got %v", err)
 	}
 }
@@ -133,21 +133,21 @@ func TestBuild_ModuleWithoutItsPartIsAnError(t *testing.T) {
 func TestBuild_PartOfAnUnlistedModuleIsAnError(t *testing.T) {
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
 	b.Modules = append(b.Modules, part("stray", returns(namedMod{"stray"})))
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, backend.ErrUnlistedPart) || !strings.Contains(err.Error(), "stray") {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, backend.ErrUnlistedPart) || !strings.Contains(err.Error(), "stray") {
 		t.Fatalf("want ErrUnlistedPart naming stray, got %v", err)
 	}
 }
 
 func TestBuild_PartWithoutBuildIsAnError(t *testing.T) {
 	app, b, s := kit(backend.Module{Name: "a"})
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, backend.ErrNoBuildFunc) {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, backend.ErrNoBuildFunc) {
 		t.Fatalf("want ErrNoBuildFunc, got %v", err)
 	}
 }
 
 func TestBuild_ModuleErrorIsNamed(t *testing.T) {
 	app, b, s := kit(part("bad", func(backend.Deps) (model.ModuleNaming, error) { return nil, errors.New("boom") }))
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); err == nil || !strings.Contains(err.Error(), "bad: boom") {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); err == nil || !strings.Contains(err.Error(), "bad: boom") {
 		t.Fatalf("want an error containing 'bad: boom', got %v", err)
 	}
 }
@@ -158,7 +158,7 @@ func (notCrud) ModelName() string { return "x" }
 
 func TestBuild_NeitherCrudNorPartsIsAnError(t *testing.T) {
 	app, b, s := kit(part("x", returns(notCrud{})))
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, backend.ErrNotCrudModule) {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, backend.ErrNotCrudModule) {
 		t.Fatalf("want ErrNotCrudModule, got %v", err)
 	}
 }
@@ -211,7 +211,7 @@ func TestBuild_WhatTheAppForgotIsNamed(t *testing.T) {
 	for _, c := range cases {
 		app, b, s := kit(part("a", returns(namedMod{"a"})))
 		c.change(&app, &b, &s)
-		if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, c.want) {
+		if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, c.want) {
 			t.Errorf("%s: want %v, got %v", c.name, c.want, err)
 		}
 	}
@@ -220,7 +220,7 @@ func TestBuild_WhatTheAppForgotIsNamed(t *testing.T) {
 func TestBuild_WithoutAddressBuildsNothingAndDeniesAll(t *testing.T) {
 	built := false
 	app, b, s := kit(part("a", func(backend.Deps) (model.ModuleNaming, error) { built = true; return namedMod{"a"}, nil }))
-	got, err := backend.Build(app, b, s, "", ddl.Schema{})
+	got, err := backend.Build(app, b, s, backend.Locations{Database: ""}, ddl.Schema{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestBuild_AModeThatCannotBeBuiltStopsTheStart(t *testing.T) {
 	want := errors.New("mode refused")
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
 	app.SignIn = []auth.Mode{&fakeMode{buildErr: want}}
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); !errors.Is(err, want) {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, want) {
 		t.Fatalf("a mode that cannot be built must stop the start, got %v", err)
 	}
 }

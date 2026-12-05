@@ -45,7 +45,7 @@ func TestBuild_RejectsUnsupportedIndustry(t *testing.T) {
 	}
 	s := backend.Server{NewIDs: func() (model.IDGenerator, error) { return unixid.NewUnixID() }}
 
-	_, err := backend.Build(app, b, s, "", ddl.Schema{})
+	_, err := backend.Build(app, b, s, backend.Locations{Database: ""}, ddl.Schema{})
 	if !errors.Is(err, appkit.ErrUnsupportedIndustry) {
 		t.Fatalf("want ErrUnsupportedIndustry, got %v", err)
 	}
@@ -89,7 +89,7 @@ func TestBuild_EnsuresAppRolesAndModuleUseGrants(t *testing.T) {
 		NewIDs:   func() (model.IDGenerator, error) { return unixid.NewUnixID() },
 	}
 
-	_, err := backend.Build(app, b, s, "mem", ddl.Schema{})
+	_, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestBuild_ResolvesModuleUseFromUserRoles(t *testing.T) {
 	}
 	t.Cleanup(func() { crud.SetDefaultUseResolver(nil) })
 
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); err != nil {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := rbac.New(orm.New(conn))

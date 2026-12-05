@@ -384,7 +384,7 @@ func TestBuild_WiresQueueAndRunner(t *testing.T) {
 	app.TenantID = "tenant-test"
 	s.Database = openFn
 
-	built, err := backend.Build(app, b, s, dbPath, ddl.Schema{})
+	built, err := backend.Build(app, b, s, backend.Locations{Database: dbPath}, ddl.Schema{})
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}

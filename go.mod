@@ -1,21 +1,23 @@
 module webtyp.com/appkit
 
-go 1.26.8
+go 1.27.4
 
 require (
-	webtyp.com/access v0.0.79
+	webtyp.com/access v0.0.80
 	webtyp.com/agenttools v0.0.5
 	webtyp.com/auth v0.0.140
 	webtyp.com/backoff v0.2.0
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.2
-	webtyp.com/crud v0.0.22
+	webtyp.com/crud v0.0.23
 	webtyp.com/ddl v0.0.59
 	webtyp.com/definitioncheck v0.0.11
-	webtyp.com/dom v0.13.34
+	webtyp.com/disk v0.1.3
+	webtyp.com/dom v0.13.35
 	webtyp.com/events v0.1.15
 	webtyp.com/externalcalls v0.2.0
 	webtyp.com/fmt v1.0.5
+	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
 	webtyp.com/mcp v0.3.40
 	webtyp.com/model v0.2.29
@@ -30,9 +32,9 @@ require (
 	webtyp.com/sqlite v0.3.35
 	webtyp.com/sse v0.2.66
 	webtyp.com/storage v0.2.8
-	webtyp.com/time v0.6.7
+	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
-	webtyp.com/view v0.6.99
+	webtyp.com/view v0.6.101
 )
 
 require (
@@ -50,26 +52,28 @@ require (
 	modernc.org/sqlite v1.54.0 // indirect
 	webtyp.com/await v0.1.2 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
+	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.6 // indirect
-	webtyp.com/crypto v0.0.33 // indirect
-	webtyp.com/css v0.4.35 // indirect
+	webtyp.com/crypto v0.0.34 // indirect
+	webtyp.com/css v0.4.38 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/env v0.1.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
-	webtyp.com/fetch v0.1.33 // indirect
+	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
-	webtyp.com/filetype v0.1.1 // indirect
+	webtyp.com/files v0.0.4 // indirect
+	webtyp.com/filetype v0.1.3 // indirect
 	webtyp.com/font v0.0.5 // indirect
-	webtyp.com/html v0.0.33 // indirect
-	webtyp.com/input v0.2.7 // indirect
+	webtyp.com/html v0.0.36 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/keyring v0.2.9 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/palette v0.0.6 // indirect
 	webtyp.com/sqlt v0.0.21 // indirect
-	webtyp.com/svg v0.3.43 // indirect
+	webtyp.com/svg v0.3.45 // indirect
 	webtyp.com/user v0.3.14 // indirect
 	webtyp.com/webauthn v0.1.16 // indirect
-	webtyp.com/widget v0.6.57 // indirect
+	webtyp.com/widget v0.6.59 // indirect
+	webtyp.com/widgetstyle v0.0.2 // indirect
 )

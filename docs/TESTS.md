@@ -62,3 +62,7 @@
 | [TestBuild_EnsuresAppRolesAndModuleUseGrants](../tests/configurable_test.go) | Build ensures App.Roles in access and grants permissions per ModuleUse in rbac |
 | [TestBuild_ResolvesModuleUseFromUserRoles](../tests/configurable_test.go) | Build installs crud.SetDefaultUseResolver so CurrentUser.Use reflects the caller's role override per module |
 | [TestBuild_RepeatedFailedSignInsRaiseOneAlert](../tests/security_watch_test.go) | ten failed sign-ins from one IP raise one notify alert (security.authn_login_fail_max); a forged token raises one at once |
+| [TestFiles_FolderReachesTheFileEntity](../tests/files_location_test.go) | `Locations.Files` = an existing folder → an entity with an `input.ImageFile` field mounts |
+| [TestFiles_NoLocationRefusesTheFileEntity](../tests/files_location_test.go) | no `FILES_LOCATION` → the app builds, but an entity with a file field refuses to mount naming `FILES_LOCATION` |
+| [TestFiles_MissingFolderStopsTheApp](../tests/files_location_test.go) | a folder that does not exist → `Build` fails naming `FILES_LOCATION` and the path; nothing is created |
+| [TestFiles_R2NotBuiltYet](../tests/files_location_test.go) | `r2://bucket` → `ErrFilesR2NotBuilt` until the R2 client exists |

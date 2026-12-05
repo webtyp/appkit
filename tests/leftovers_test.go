@@ -68,7 +68,7 @@ func logLines(open func(string) (storage.Conn, error)) (appkit.App, backend.Back
 func TestLeftovers_ServerWarnsAtStart(t *testing.T) {
 	dsn := holidayDSN(t)
 	app, b, s, lines := logLines(sqlite.Open)
-	if _, err := backend.Build(app, b, s, dsn, holidaySchema); err != nil {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: dsn}, holidaySchema); err != nil {
 		t.Fatal(err)
 	}
 	got := linesWith(*lines, "holiday.label")
@@ -89,7 +89,7 @@ func TestLeftovers_ServerWarnsAtStart(t *testing.T) {
 
 func TestLeftovers_ServerStartsWhenUncheckable(t *testing.T) {
 	app, b, s, lines := logLines(openMem)
-	if _, err := backend.Build(app, b, s, "mem", holidaySchema); err != nil {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, holidaySchema); err != nil {
 		t.Fatalf("a database that cannot be checked must not stop the server, got %v", err)
 	}
 	if len(linesWith(*lines, "leftover columns not checked")) != 1 {
@@ -99,7 +99,7 @@ func TestLeftovers_ServerStartsWhenUncheckable(t *testing.T) {
 
 func TestLeftovers_NoSchemaNoCheck(t *testing.T) {
 	app, b, s, lines := logLines(openMem)
-	if _, err := backend.Build(app, b, s, "mem", ddl.Schema{}); err != nil {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := linesWith(*lines, "leftover"); len(got) != 0 {

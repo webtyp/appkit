@@ -41,6 +41,10 @@ flowchart TD
 3. `DefaultGrants` are ensured on `rbac.RoleAuthenticated`; the external-calls queue is created and its executor started when a module declares calls.
 4. The `main` creates the HTTP server with `built.Authn/Authorize/Policy` and calls `built.Mount`: `Backend.API` publishes the operations (and checks every `Backend.Public` action is offered), `Backend.Agents` the allowed tools, then the extra mounts (dev tools) and `Backend.Routes`.
 
+### Uploaded Files (A6.12, P73)
+
+`Build` receives `Locations{Database, Files}`, both read by the generated `main` from the environment (`DATABASE_URL`, `FILES_LOCATION`). A non-empty `Files` must name a folder that exists (a typo never creates one): `Build` opens it as `disk.Files` and gives it to `crud.SetDefaultFiles`, the same way the queue reaches `crud.SetDefaultQueue`. A module never names a files store; an entity with a file field (`input.ImageFile`…) refuses to mount without one, naming `FILES_LOCATION`. `r2://<bucket>` answers `ErrFilesR2NotBuilt` until the server-side R2 client exists; in a Worker the bucket comes from its binding.
+
 ### External Calls (D58)
 
 `appkit` is the composition root that resolves the import cycle between `crud` and `externalcalls`: `Build` creates the queue on `d.DB`, `NewCallQueue` adapts it to `crud.CallQueue` and registers it with `crud.SetDefaultQueue`, `NewCallRunner` maps `(module, entity, call)` to the declared `model.ExternalCallDefinition`, and `StartCallExecutor` runs pending calls and settles expired `WaitForReply` ones as `failed`.
