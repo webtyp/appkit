@@ -31,7 +31,7 @@ require (
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
 	webtyp.com/sse v0.2.66
-	webtyp.com/storage v0.2.8
+	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
 	webtyp.com/view v0.6.107
