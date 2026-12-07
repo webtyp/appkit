@@ -6,7 +6,7 @@ import (
 	"webtyp.com/crud"
 	"webtyp.com/model"
 	"webtyp.com/router"
-	"webtyp.com/router/mock"
+	"webtyp.com/router/backend/mock"
 )
 
 type fakeModel struct{}
