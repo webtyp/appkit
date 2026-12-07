@@ -69,7 +69,7 @@ require (
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/keyring v0.2.10 // indirect
 	webtyp.com/llm v0.2.7 // indirect
-	webtyp.com/palette v0.0.6 // indirect
+	webtyp.com/palette v0.0.29 // indirect
 	webtyp.com/sqlt v0.0.21 // indirect
 	webtyp.com/svg v0.3.46 // indirect
 	webtyp.com/user v0.3.14 // indirect
