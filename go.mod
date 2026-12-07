@@ -27,7 +27,7 @@ require (
 	webtyp.com/preferences v0.0.2
 	webtyp.com/rbac v0.0.58
 	webtyp.com/router v0.5.17
-	webtyp.com/rpc v0.2.42
+	webtyp.com/rpc v0.2.44
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
 	webtyp.com/sse v0.2.70
