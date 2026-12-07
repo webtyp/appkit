@@ -9,7 +9,7 @@ require (
 	webtyp.com/backoff v0.2.0
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.2
-	webtyp.com/crud v0.0.31
+	webtyp.com/crud v0.0.33
 	webtyp.com/ddl v0.0.62
 	webtyp.com/definitioncheck v0.0.11
 	webtyp.com/disk v0.1.3
