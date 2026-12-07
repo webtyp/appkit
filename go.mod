@@ -71,7 +71,7 @@ require (
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/palette v0.0.6 // indirect
 	webtyp.com/sqlt v0.0.21 // indirect
-	webtyp.com/svg v0.3.45 // indirect
+	webtyp.com/svg v0.3.46 // indirect
 	webtyp.com/user v0.3.14 // indirect
 	webtyp.com/webauthn v0.1.16 // indirect
 	webtyp.com/widget v0.6.59 // indirect
