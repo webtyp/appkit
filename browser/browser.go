@@ -5,6 +5,7 @@ import (
 
 	accessui "webtyp.com/access/ui"
 	"webtyp.com/auth/me"
+	"webtyp.com/document"
 	"webtyp.com/dom"
 
 	"webtyp.com/appkit"
@@ -33,7 +34,8 @@ type Browser struct {
 	NewIDs  func() (model.IDGenerator, error) // how ids are created in the browser
 	Modules []Module                          // the screens of each module of App.Modules, found by Name
 	Menu    []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
-	SignIn  []view.EntryScreen                // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	SignIn          []view.EntryScreen        // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	DocumentEngines []document.Engine         // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
 }
 
 // Module is the screens of one module. Name is the module's Definition.Name; Screens nil = a module with no screen.
@@ -98,6 +100,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			return
 		case ok:
 			s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
+			d.Can = s.User.Can // the screens offer only what this person may do, with the server's rule
 			loadPreferences(app, b.Caller, who.Id, func() {
 				d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
 				s.Notices = d.Notices
@@ -196,6 +199,9 @@ func Screens(app appkit.App, b Browser, d view.BrowserDeps) ([]view.Screen, erro
 			}
 		}
 	}
+	if err := d.Documents.Err(); err != nil {
+		return nil, err
+	}
 	if b.Menu != nil {
 		return groupMenu(out, b.Menu)
 	}
@@ -242,5 +248,5 @@ func browserDeps(app appkit.App, b Browser) (view.BrowserDeps, error) {
 	if err != nil {
 		return view.BrowserDeps{}, appkit.ErrNoTimezone
 	}
-	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids}, nil
+	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.DocumentEngines...)}, nil
 }

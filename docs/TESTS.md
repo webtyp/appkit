@@ -52,6 +52,7 @@
 | [TestNewSession_WithoutSignInThereAreNoEntryScreens](../tests/session_test.go) | without App.SignIn there are no entry screens, no sign-out and no administration screens |
 | [TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration](../tests/session_test.go) | nobody signed in: one entry screen per mode open at this door, SignOut, an idle lock, and the users and roles administration first |
 | [TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens](../tests/session_test.go) | a signed-in user comes in Session.User with their grants; no entry screens |
+| [TestNewSession_ScreensKnowWhatThePersonMayDo](../tests/session_test.go) | the screens get BrowserDeps.Can with the signed-in person's grants; nobody signed in gets none |
 | [TestNewSession_ServerDownIsNotTheEntryScreen](../tests/session_test.go) | when who-am-I gets no answer, Session.ServerDown and no entry screens (D76) |
 | [TestMount_EachModeBringsItsOwnRoutes](../tests/kit_test.go) | with SignIn, Mount publishes each mode's own routes and the shared sign-out |
 | [TestMount_EverySignedInPersonReadsMe](../tests/kit_test.go) | anyone signed in passes the permission of the crud read me (rbac); without a session it is refused |
@@ -66,3 +67,4 @@
 | [TestFiles_NoLocationRefusesTheFileEntity](../tests/files_location_test.go) | no `FILES_LOCATION` → the app builds, but an entity with a file field refuses to mount naming `FILES_LOCATION` |
 | [TestFiles_MissingFolderStopsTheApp](../tests/files_location_test.go) | a folder that does not exist → `Build` fails naming `FILES_LOCATION` and the path; nothing is created |
 | [TestFiles_R2NotBuiltYet](../tests/files_location_test.go) | `r2://bucket` → `ErrFilesR2NotBuilt` until the R2 client exists |
+| [TestBrowserFailsStartupWhenRequiredDocumentEngineIsMissing](../tests/document_engines_test.go) | `browser.NewSession` refuses to start if a module requires a document engine missing from `Browser.DocumentEngines`, and succeeds when a matching engine is registered |

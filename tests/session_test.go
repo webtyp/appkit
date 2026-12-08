@@ -179,3 +179,30 @@ func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 		t.Fatalf("no answer from the server: ServerDown and no entry screen (D76); got %+v", s)
 	}
 }
+
+// The screens learn what the signed-in person may do, with the server's rule: they offer only those actions. Nobody
+// signed in may change nothing.
+func TestNewSession_ScreensKnowWhatThePersonMayDo(t *testing.T) {
+	var signedIn, nobody view.BrowserDeps
+	app, b := browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { signedIn = d; return nil }})
+	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
+	if _, err := newSession(app, b); err != nil {
+		t.Fatal(err)
+	}
+	if signedIn.Can == nil || !signedIn.Can("patient", model.Read) || signedIn.Can("patient", model.Delete) {
+		t.Fatal("a signed-in person: their grants, read yes, delete no")
+	}
+
+	app, b = browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { nobody = d; return nil }})
+	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Caller = meCaller{}
+	if _, err := newSession(app, b); err != nil {
+		t.Fatal(err)
+	}
+	if nobody.Can != nil {
+		t.Fatal("nobody signed in: no Can, so no action that changes data")
+	}
+}
