@@ -25,7 +25,7 @@ require (
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.46
 	webtyp.com/preferences v0.0.2
-	webtyp.com/rbac v0.0.58
+	webtyp.com/rbac v0.0.75
 	webtyp.com/router v0.5.20
 	webtyp.com/rpc v0.2.45
 	webtyp.com/securityevent v0.0.2
