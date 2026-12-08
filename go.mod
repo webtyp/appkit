@@ -13,7 +13,7 @@ require (
 	webtyp.com/ddl v0.0.62
 	webtyp.com/definitioncheck v0.0.14
 	webtyp.com/disk v0.1.3
-	webtyp.com/dom v0.13.38
+	webtyp.com/dom v0.13.39
 	webtyp.com/events v0.1.17
 	webtyp.com/externalcalls v0.2.0
 	webtyp.com/fmt v1.0.5
