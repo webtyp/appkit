@@ -18,7 +18,7 @@ var (
 )
 
 const (
-	errAgentEntityNotInApp      = "appkit: no module of App.Modules holds an entity listed in OpenToAgents; add its module or take the entity out: "
+	errAgentEntityNotInApp      = "holds an entity listed in OpenToAgents; add its module or take the entity out: "
 	errAgentEntityOffersNothing = "appkit: this entity is listed in OpenToAgents but offers nothing to agents; its module must set OfferedToAgents, or take it out: "
 )
 
@@ -67,7 +67,7 @@ func (a App) AgentOperations() ([]AgentOperation, error) {
 		}
 		module, ok := moduleHolding(a.Modules, def.Name)
 		if !ok {
-			return nil, fmt.Err(errAgentEntityNotInApp, def.Name)
+			return nil, fmt.Err("appkit: no module", "of App.Modules", errAgentEntityNotInApp, def.Name)
 		}
 		if def.OfferedToAgents == 0 {
 			return nil, fmt.Err(errAgentEntityOffersNothing, def.Name)

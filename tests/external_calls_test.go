@@ -13,6 +13,7 @@ import (
 	"webtyp.com/ddl"
 	"webtyp.com/externalcalls"
 	externalcallsmigrate "webtyp.com/externalcalls/migrate"
+	idempotencymigrate "webtyp.com/idempotency/migrate"
 	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/sqlite"
@@ -368,6 +369,7 @@ func TestBuild_WiresQueueAndRunner(t *testing.T) {
 		}
 		if compiler, ok := conn.(ddl.Compiler); ok {
 			_ = externalcallsmigrate.Migrate(conn, compiler)
+			_ = idempotencymigrate.Migrate(conn, compiler)
 		}
 		return conn, nil
 	}
@@ -435,13 +437,13 @@ func TestCallExecutor_RecoversExpiredReplies(t *testing.T) {
 
 	// Verify the call is failed
 	var readRow externalcalls.QueuedCall
-	_, err := externalcalls.ReadOneQueuedCall(db.Query(&readRow).Where(externalcalls.QueuedCall_.Id).Eq(expiredRow.Id), &readRow)
+	err := db.Query(&readRow).Where(externalcalls.QueuedCall_.Id).Eq(expiredRow.Id).ReadOne()
 	if err != nil {
 		t.Fatalf("ReadOneQueuedCall: %v", err)
 	}
 	// Give recovery a moment to run
 	for i := 0; i < 20 && readRow.State != string(externalcalls.StateFailed); i++ {
-		_, _ = externalcalls.ReadOneQueuedCall(db.Query(&readRow).Where(externalcalls.QueuedCall_.Id).Eq(expiredRow.Id), &readRow)
+		_ = db.Query(&readRow).Where(externalcalls.QueuedCall_.Id).Eq(expiredRow.Id).ReadOne()
 		stdSleep(10)
 	}
 

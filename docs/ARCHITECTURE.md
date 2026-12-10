@@ -49,6 +49,12 @@ flowchart TD
 
 `appkit` is the composition root that resolves the import cycle between `crud` and `externalcalls`: `Build` creates the queue on `d.DB`, `NewCallQueue` adapts it to `crud.CallQueue` and registers it with `crud.SetDefaultQueue`, `NewCallRunner` maps `(module, entity, call)` to the declared `model.ExternalCallDefinition`, and `StartCallExecutor` runs pending calls and settles expired `WaitForReply` ones as `failed`.
 
+### Offline modules
+
+The server wraps the database in a change log of the offline tables and serves `dbsync`; every app answers a repeated write once. The browser opens one database per person, builds offline modules (`Offline func(d browser.OfflineDeps)`) in `App.Modules` order so each finds the ones before it with `d.Module(name)`, splits operations between device (only `LocalScreens: true`) and server (the zero value lends data only), opens offline the same day, renews and forgets the permit, and delivers the other people's queues on open.
+
+`Session.Sync` carries the device's state to the layout; closing with changes waiting asks first; an offline start shows the screens (`ServerDown` only when nobody may open offline).
+
 ### Browser
 
 `NewSession` checks the parts (`Browser.Modules`), makes the ids, wraps `Browser.Caller` in `view.NewRecords()` so every screen shares one record cache, and collects the screens in `App.Modules` order (the users and roles administration first when there is a sign-in) — or, when the app sets `Browser.Menu`, in its `MenuGroup`s in the order written (a screen unknown, repeated or left out is an error at start) and the entry screens.
@@ -58,3 +64,7 @@ flowchart TD
 - **Only the app imports appkit; appkit picks no concrete.** Its browser files import no server code (`TestBrowserBuild_AppkitImportsNoServerCode`).
 - **Closed by default:** without sign-in `Authorize` is `DenyAll` and logs each denial; public actions are declared in `Backend.Public`.
 - **Decoupled layout:** `appkit` never imports `webtyp.com/layout`; layouts consume `view.Session` through `view.Layout`.
+
+## Daily cleanup
+
+At start and once a day thereafter, `appkit` purges expired idempotency records, trims `changelog` deletions older than `keepDeletionsDays` (30 days), and purges `crud.Version` rows older than each table's `KeepVersions`. Failures are logged and retried the next day. On Linux, `Build` also checks `adjtimex` and logs a warning if the server's clock is not kept in step.

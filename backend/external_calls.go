@@ -126,11 +126,11 @@ func (r *CallRunner) Declaration(module, entity, call string) (model.ExternalCal
 // Run executes the queued external call for its record.
 func (r *CallRunner) Run(call externalcalls.QueuedCall, key string) error {
 	if r.targets[call.Module] == nil || r.targets[call.Module][call.Entity] == nil {
-		return fmt.Err("appkit: unknown call target for module", call.Module, "entity", call.Entity)
+		return fmt.Err("appkit: unknown call", "target for module", call.Module, "entity", call.Entity)
 	}
 	target, ok := r.targets[call.Module][call.Entity][call.Call]
 	if !ok || target.fn == nil {
-		return fmt.Err("appkit: unknown call func for call", call.Call)
+		return fmt.Err("appkit: unknown call", "func for call", call.Call)
 	}
 	if target.store == nil || target.newList == nil {
 		return fmt.Err("appkit: missing store or newList for entity", call.Entity)
@@ -259,7 +259,8 @@ func recoverExpiredReplies(q *externalcalls.Queue, runner externalcalls.Runner, 
 	query := db.Query(row).
 		Where(externalcalls.QueuedCall_.State).Eq(string(externalcalls.StateQueued)).
 		Where(externalcalls.QueuedCall_.Mode).Eq(int64(model.WaitForReply))
-	list, err := externalcalls.ReadAllQueuedCall(query)
+	var list externalcalls.QueuedCallList
+	err := query.ReadList(&list)
 	if err != nil {
 		return
 	}

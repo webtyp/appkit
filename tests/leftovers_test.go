@@ -11,6 +11,7 @@ import (
 	"webtyp.com/appkit"
 	"webtyp.com/appkit/backend"
 	"webtyp.com/ddl"
+	idempotencymigrate "webtyp.com/idempotency/migrate"
 	"webtyp.com/model"
 	"webtyp.com/sqlite"
 	"webtyp.com/storage"
@@ -44,6 +45,9 @@ func holidayDSN(t *testing.T) string {
 		t.Fatal(err)
 	}
 	defer conn.Close()
+	if err := idempotencymigrate.Migrate(conn, conn.(ddl.Compiler)); err != nil {
+		t.Fatal(err)
+	}
 	for _, q := range []string{
 		"CREATE TABLE holiday (id TEXT PRIMARY KEY, name TEXT, label TEXT)",
 		"INSERT INTO holiday (id, name, label) VALUES ('h1', NULL, 'Navidad')",

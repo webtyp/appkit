@@ -390,8 +390,8 @@ func TestMount_AnonymousIsDenied(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status, body := get(r, rpc.DefaultPrefix+"/fake/fake"); status != 403 {
-		t.Fatalf("without a session want 403, got %d (%s)", status, body)
+	if status, body := get(r, rpc.DefaultPrefix+"/fake/fake"); status != 401 {
+		t.Fatalf("without a session want 401, got %d (%s)", status, body)
 	}
 }
 

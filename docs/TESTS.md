@@ -68,3 +68,12 @@
 | [TestFiles_MissingFolderStopsTheApp](../tests/files_location_test.go) | a folder that does not exist → `Build` fails naming `FILES_LOCATION` and the path; nothing is created |
 | [TestFiles_R2NotBuiltYet](../tests/files_location_test.go) | `r2://bucket` → `ErrFilesR2NotBuilt` until the R2 client exists |
 | [TestBrowserFailsStartupWhenRequiredDocumentEngineIsMissing](../tests/document_engines_test.go) | `browser.NewSession` refuses to start if a module requires a document engine missing from `Browser.DocumentEngines`, and succeeds when a matching engine is registered |
+| [TestOfflineModuleIsServedToDevices](../tests/offline_test.go) | a module with offline rules is served to devices |
+| [TestOfflineNeedsADatabaseThatLogsChanges](../tests/offline_test.go) | offline rules on a database without transactions refuse to start |
+| [TestRepeatedWriteRunsOnce](../tests/offline_test.go) | a write sent twice with one key runs once |
+| [TestOfflineBrowserModuleIsWhole](../tests/offline_test.go) | an offline browser module gives Offline and Tables, and the app a database and a device |
+| [TestOfflineModulesSeeTheOnesBuiltBefore](../browser/offline_deps_test.go) | offline modules are built in App.Modules order and find the ones before them |
+| [TestOnlyLocalScreensUseTheDevice](../browser/offline_deps_test.go) | only modules with LocalScreens send their screens to the device |
+| [TestOfflineRulesFindModulesBuiltLater](../tests/offline_test.go) | a rule's Scope finds modules built after it was declared |
+| [TestHousekeeping_PurgesExpiredVersions](../tests/housekeeping_test.go) | startup cleanup purges expired crud.Version rows while keeping recent ones |
+| [TestHousekeeping_TrimsTheChangeLog](../tests/housekeeping_test.go) | startup cleanup runs changelog.Trim when an offline module is present |

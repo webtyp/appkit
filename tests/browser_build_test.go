@@ -17,14 +17,12 @@ func TestBrowserBuild_AppkitImportsNoServerCode(t *testing.T) {
 		t.Fatalf("go list: %v (output: %s)", err, out)
 	}
 	forbidden := []string{
-		"webtyp.com/orm",
 		"webtyp.com/mcp",
 		"webtyp.com/rbac",
 		"webtyp.com/server/httpd",
 		"webtyp.com/externalcalls",
 		"webtyp.com/backoff",
 		"webtyp.com/unixid",
-		"webtyp.com/rpc",
 		"webtyp.com/events/inprocess",
 	}
 	output := "\n" + string(out) + "\n"

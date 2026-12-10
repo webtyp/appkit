@@ -9,12 +9,14 @@ import (
 	"webtyp.com/dom"
 
 	"webtyp.com/appkit"
+	"webtyp.com/crud"
 	"webtyp.com/fmt"
 	"webtyp.com/lang"
 	"webtyp.com/model"
 	"webtyp.com/preferences"
 	"webtyp.com/preferences/mine"
 	"webtyp.com/router"
+	"webtyp.com/storage"
 	"webtyp.com/time"
 	"webtyp.com/view"
 )
@@ -30,18 +32,34 @@ var (
 //
 //	var Browser = browser.Browser{Caller: rpc.NewCaller(""), NewIDs: newIDs, Modules: []browser.Module{{Name: catalog.Definition.Name, Screens: catalogui.Screens}}}
 type Browser struct {
-	Caller  router.Caller                     // how the browser talks to the server
-	NewIDs  func() (model.IDGenerator, error) // how ids are created in the browser
-	Modules []Module                          // the screens of each module of App.Modules, found by Name
-	Menu    []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
-	SignIn          []view.EntryScreen        // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
-	DocumentEngines []document.Engine         // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
+	Caller          router.Caller                     // how the browser talks to the server
+	NewIDs          func() (model.IDGenerator, error) // how ids are created in the browser
+	Modules         []Module                          // the screens of each module of App.Modules, found by Name
+	Menu            []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
+	SignIn          []view.EntryScreen                // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	DocumentEngines []document.Engine                 // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
+	Letterhead      document.Letterhead               // optional: the organisation's logo, unit and footer on every printed document; zero = none
+	Local  func(name string, models ...model.Model) (storage.Conn, error) // D2: the browser database (indexdb.New); required when a module works offline
+	Device Device                                                       // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
 }
 
 // Module is the screens of one module. Name is the module's Definition.Name; Screens nil = a module with no screen.
+// A module that works offline (D1) also gives Offline, the module built over the device's database, and Tables and Daily,
+// the same factories as its server rules (dbsync.Rule.Model); both or neither. Offline modules are built in App.Modules
+// order: each one finds the ones before it with OfflineDeps.Module.
 type Module struct {
 	Name    string
 	Screens func(d view.BrowserDeps) []view.Screen
+	Offline func(d OfflineDeps) (crud.Module, error)
+	Tables  []func() model.Model
+	// LocalScreens sends the module's screens to the device's copy (D26): they read and write there and work without
+	// the server. false = the module is built on the device only to lend data to the offline modules after it; its
+	// screens keep using the server. Needs Offline.
+	LocalScreens bool
+	// Daily are tables the device keeps like Tables, and copies again on the first sync of each day (D21): their rows
+	// leave the person's scope with the passing of time (today's agenda, its patients). A table goes in Tables or in
+	// Daily, never both.
+	Daily []func() model.Model
 }
 
 // Run is the whole body of an app's web/browser/main.go: it builds the session and gives it to the layout the
@@ -72,42 +90,77 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		done(view.Session{}, err)
 		return
 	}
+	names, tables, err := offlineModules(b)
+	if err != nil {
+		done(view.Session{}, err)
+		return
+	}
 
 	applyLanguage(app.Log)
-	records := view.NewRecords().Caller(b.Caller) // one page of records: what one saves the others see
-	d.Caller = records
+	shared := view.NewRecords() // one page of records: what one saves the others see
+	d.Caller = shared.Caller(b.Caller)
 	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, Log: app.Log}
 	if len(app.SignIn) == 0 {
 		s.Screens, err = Screens(app, b, d)
 		done(s, err)
 		return
 	}
-	s.SignOut = func() {
-		me.SignOut(func() {
-			if err := preferences.ForgetPerson(); err != nil { // the next person sees the app's defaults
-				app.Log("appkit:", err)
-			}
-			dom.Navigate("")
-		})
-	}
+	signedIn := "" // who is signed in, once known: signing out forgets their key and their day
+	s.SignOut = func() { signOut(app, b, signedIn) }
 	s.IdleSeconds = sessionIdleSeconds
+	enter := func(who me.Me) { // the screens of a signed-in person, on the device when modules work offline
+		signedIn = who.Id
+		s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
+		d.Can = s.User.Can // the screens offer only what this person may do, with the server's rule
+	}
 	me.Read(b.Caller, func(who me.Me, ok bool, err error) {
 		switch {
-		case err != nil:
-			s.ServerDown = true
+		case err != nil: // no server: open offline if this person signed in here today (D5)
+			if earlier, ok := signedInEarlierToday(d.Zone); ok && len(names) > 0 {
+				enter(earlier)
+				withDevice(app, b, &d, &s, shared, earlier.Id, names, tables, func(err error) {
+					if err != nil {
+						done(s, err)
+						return
+					}
+					s.Screens, err = Screens(app, b, d)
+					done(s, err)
+				})
+				return
+			}
+			s.ServerDown = true // nobody may open offline: the layout says the server did not answer
 			s.Screens, err = Screens(app, b, d)
 			done(s, err)
 			return
 		case ok:
-			s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
-			d.Can = s.User.Can // the screens offer only what this person may do, with the server's rule
-			loadPreferences(app, b.Caller, who.Id, func() {
-				d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
-				s.Notices = d.Notices
-				s.Screens, err = Screens(app, b, d)
-				done(s, err)
+			enter(who)
+			if err := rememberToday(d.Zone, who); err != nil {
+				app.Log("appkit:", err)
+			}
+			if len(names) > 0 {
+				deliverOthers(app, b, tables, who.Id)
+			}
+			renewPermit(app, b, who.Id, d.Zone, len(names) > 0, func() {
+				loadPreferences(app, b.Caller, who.Id, func() {
+					d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
+					s.Notices = d.Notices
+					withDevice(app, b, &d, &s, shared, who.Id, names, tables, func(err error) {
+						if err != nil {
+							done(s, err)
+							return
+						}
+						s.Screens, err = Screens(app, b, d)
+						done(s, err)
+					})
+				})
 			})
 			return
+		}
+		if err := signedInToday.Forget(); err != nil { // nobody is signed in: nobody opens offline today
+			app.Log("appkit:", err)
+		}
+		if len(names) > 0 {
+			deliverOthers(app, b, tables, "")
 		}
 		s.Screens, err = Screens(app, b, d)
 		if err != nil {
@@ -248,5 +301,5 @@ func browserDeps(app appkit.App, b Browser) (view.BrowserDeps, error) {
 	if err != nil {
 		return view.BrowserDeps{}, appkit.ErrNoTimezone
 	}
-	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.DocumentEngines...)}, nil
+	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.Letterhead, b.DocumentEngines...)}, nil
 }

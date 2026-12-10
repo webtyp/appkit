@@ -94,6 +94,19 @@ Set `FILES_LOCATION` to a folder that exists and every entity with a file field 
 
 An app with a sign-in keeps each person's preferences ([webtyp/preferences](https://github.com/webtyp/preferences)) without listing a module: `Build` builds `preferences/mine` and grants every signed-in person their own (the generated `migrations.go` creates its table). In the browser, `NewSession` opens the page in the chosen language (`preferences.Language`) before drawing, fills the browser's copy with the person's choices once they are known (reloading once if their language differs) and erases it when they sign out.
 
+### A module that works offline
+
+```go
+// the module's backend part (config/services)
+backend.Module{Name: encounter.Definition.Name, Build: encounter.Build, Offline: encounter.OfflineRules}
+// the module's browser part (screens)
+browser.Module{Name: encounter.Definition.Name, Screens: encounterui.Screens, Offline: encounter.BuildOffline, Tables: encounter.OfflineTables, LocalScreens: true} // LocalScreens false = lends data only; Daily for per-day tables
+// web/browser/main.go: the database and the permit
+browser.Browser{…, Local: indexdb.New, Device: frontend.Device{}}   // frontend = webtyp.com/appkit/frontend
+```
+
+and `devicepermit.Mode{}` in `App.SignIn`.
+
 ### Importing history
 
 `backend.BuildModules(config.App, services.Backend, services.Server, tx)` builds the modules on a transaction (the sign-in is not built): an import finds them with `FindBuiltModule` and every write rolls back with it.
@@ -111,3 +124,7 @@ An app with a sign-in keeps each person's preferences ([webtyp/preferences](http
 | [`browser/browser.go`](browser/browser.go) | `Browser`, `Module`, `Run`, `NewSession` |
 | [`backend/external_calls.go`](backend/external_calls.go) | `NewCallQueue`, `NewCallRunner`, `StartCallExecutor` |
 | [`render_ssr.go`](render_ssr.go) | `App.RenderHTML`: the loading card before the wasm downloads |
+
+## Daily cleanup
+
+At start and once a day thereafter, `appkit` purges expired idempotency records, trims `changelog` deletions older than `keepDeletionsDays` (30 days), and purges `crud.Version` rows older than each table's `KeepVersions`. Failures are logged and retried the next day. On Linux, `Build` also checks `adjtimex` and logs a warning if the server's clock is not kept in step.

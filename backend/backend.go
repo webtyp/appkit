@@ -3,6 +3,7 @@ package backend
 import (
 	"webtyp.com/country"
 	"webtyp.com/crud"
+	"webtyp.com/dbsync"
 	"webtyp.com/events"
 	"webtyp.com/fmt"
 	"webtyp.com/mcp"
@@ -13,19 +14,22 @@ import (
 	"webtyp.com/time"
 )
 
+var ifaceTxConn = "(changelog.TxConn)"
+
 var (
-	ErrNoEvents       = fmt.Err("appkit: Backend.Events is nil — give it a broker (inprocess.Broker{})")
-	ErrNoAPI          = fmt.Err("appkit: Backend.API is nil — give it the transport that publishes the operations (rpc.JSON{})")
-	ErrNoIDs          = fmt.Err("appkit: Server.NewIDs is nil — give it the id generator (unixid.NewUnixID)")
-	ErrNoOpen         = fmt.Err("appkit: a database address is set but Server.Database is nil — give it the database driver (postgres.Open)")
-	ErrNoDatabase     = fmt.Err("appkit: BuildModules got no database — pass the *orm.DB of the transaction the import runs in")
-	ErrNoPart         = fmt.Err("appkit: a module of App.Modules has no part in the list that must hold it — add one with the module's Name")
-	ErrUnlistedPart   = fmt.Err("appkit: a part names a module that is not in App.Modules — list it there, in build order")
-	ErrNotCrudModule  = fmt.Err("appkit: a module builds neither a crud.Module nor Parts — its operations would never be mounted")
-	ErrNoModuleBuilt  = fmt.Err("appkit: no module with that name is built — list it before the one that needs it in App.Modules")
-	ErrNoBuildFunc    = fmt.Err("appkit: a BackendModule has no Build — set how the module is constructed")
-	ErrNoGrantsTarget = fmt.Err("appkit: a module declares DefaultGrants but the database has no rbac to hold them")
+	ErrNoEvents        = fmt.Err("appkit: Backend.Events is nil — give it a broker (inprocess.Broker{})")
+	ErrNoAPI           = fmt.Err("appkit: Backend.API is nil — give it the transport that publishes the operations (rpc.JSON{})")
+	ErrNoIDs           = fmt.Err("appkit: Server.NewIDs is nil — give it the id generator (unixid.NewUnixID)")
+	ErrNoOpen          = fmt.Err("appkit: a database address is set but Server.Database is nil — give it the database driver (postgres.Open)")
+	ErrNoDatabase      = fmt.Err("appkit: BuildModules got no database — pass the *orm.DB of the transaction the import runs in")
+	ErrNoPart          = fmt.Err("appkit: a module", "of App.Modules", "has no part in the list that must hold it — add one with the module's Name")
+	ErrUnlistedPart    = fmt.Err("appkit: a part names a module that is not in App.Modules — list it there, in build order")
+	ErrNotCrudModule   = fmt.Err("appkit: a module", "builds neither a crud.Module nor Parts — its operations would never be mounted")
+	ErrNoModuleBuilt   = fmt.Err("appkit: no module", "with that name is built — list it before the one that needs it in App.Modules")
+	ErrNoBuildFunc     = fmt.Err("appkit: a BackendModule has no Build — set how the module is constructed")
+	ErrNoGrantsTarget  = fmt.Err("appkit: a module", "declares DefaultGrants but the database has no rbac to hold them")
 	ErrFilesR2NotBuilt = fmt.Err("appkit: FILES_LOCATION r2://… needs the R2 client, which is not built yet — use a folder on this machine")
+	ErrNoChangeLog     = fmt.Err("appkit: a module", "works offline but the database cannot log changes in a transaction", ifaceTxConn)
 )
 
 // Backend is what runs in the backend, the same in the native server and in a Worker: how each module is built, the
@@ -48,6 +52,10 @@ type Module struct {
 	Name          string
 	Build         func(d Deps) (model.ModuleNaming, error)
 	DefaultGrants []model.Grant // what any signed-in person may do with this module (granted to rbac.RoleAuthenticated)
+	// Offline declares the tables of this module that devices keep and which rows each person receives (D1,
+	// dbsync.Rule). nil = the module works only online. d is what Build receives before any module is built: a
+	// Scope reads with d.DB, and FindBuiltModule(d, name) answers once that module is built — call it from a Scope, never while declaring the rules.
+	Offline func(d Deps) ([]dbsync.Rule, error)
 }
 
 // Locations says where the app keeps its data; the generated main reads it from the environment: Database from

@@ -5,10 +5,13 @@ import (
 	"webtyp.com/appkit"
 	"webtyp.com/auth/authority"
 	"webtyp.com/backoff"
+	"webtyp.com/changelog"
 	"webtyp.com/crud"
+	"webtyp.com/dbsync"
 	"webtyp.com/ddl"
 	"webtyp.com/externalcalls"
 	"webtyp.com/fmt"
+	"webtyp.com/idempotency"
 	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/preferences/mine"
@@ -49,6 +52,7 @@ type Built struct {
 	d       Deps
 	ops     []crud.Module
 	api     []router.APIModule // the sign-in's own routes (login, logout, /me)
+	idem    *idempotency.Store // answers a repeated write once (Idempotency-Key); nil without a database
 }
 
 // Build checks what the app, its backend and its server declare, opens the database at dsn, builds the modules in
@@ -68,6 +72,9 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	zone, err := time.LoadZone(app.Timezone)
 	if err != nil {
 		return nil, appkit.ErrNoTimezone
+	}
+	if clockUnsynced != nil && clockUnsynced() {
+		app.Log(msgClockUnsynced)
 	}
 	d := Deps{IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log}
 	out := &Built{app: app, backend: b, Authorize: DenyAll(app.Log)}
@@ -102,6 +109,31 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	}
 	d.DB = orm.New(conn)
 	warnLeftovers(conn, schema, app.Log)
+	built := make([]builtModule, 0, len(app.Modules))
+	d.built = &built // shared: a rule's Scope finds, when it runs, the modules built after it was declared
+	rules, err := offlineRules(app, b, d)
+	if err != nil {
+		return nil, err
+	}
+	var changes *changelog.Log
+	if len(rules) > 0 {
+		if changes, err = logChanges(conn, rules); err != nil {
+			return nil, err
+		}
+		d.DB = orm.New(changes) // every write of an offline table is logged: devices pull it
+	}
+	if out.idem, err = idempotency.New(d.DB, time.NowNano); err != nil {
+		return nil, err
+	}
+	versioned, err := versionedTables(schema)
+	if err != nil {
+		return nil, err
+	}
+	keep := housekeeping{idem: out.idem, changes: changes, db: d.DB, versioned: versioned}
+	if err := keep.run(); err != nil {
+		return nil, err
+	}
+	keep.daily(app.Log)
 
 	policy, err := backoff.New(time.Second, 60*time.Second)
 	if err != nil {
@@ -121,6 +153,13 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	}
 	if err := out.entry(&d, b, s, &ops); err != nil {
 		return nil, err
+	}
+	if len(rules) > 0 {
+		devices, err := dbsync.NewServer(dbsync.ServerConfig{DB: d.DB, Log: changes, Rules: rules, Authorize: out.Authorize, Now: time.NowNano})
+		if err != nil {
+			return nil, err
+		}
+		out.api = append(out.api, devices) // /api/dbsync/… and the change notices (D17)
 	}
 	if hasExternalCalls(ops) {
 		StartCallExecutor(q, NewCallRunner(ops), d.DB, 5*time.Second, app.Log)
@@ -283,11 +322,12 @@ func moduleUseResolver(tenantID string, appRoles []model.Role, svc *rbac.Service
 // buildModules builds app.Modules in order on d.DB, appending each to d.built (so later modules find it).
 // It returns the crud modules among them, for Mount.
 func buildModules(app appkit.App, b Backend, d *Deps) (ops []crud.Module, err error) {
-	built := make([]builtModule, 0, len(app.Modules))
-	d.built = &built
-	add := func(name string, v model.ModuleNaming) {
-		built = append(built, builtModule{name: name, v: v})
+	if d.built == nil {
+		built := make([]builtModule, 0, len(app.Modules))
 		d.built = &built
+	}
+	add := func(name string, v model.ModuleNaming) {
+		*d.built = append(*d.built, builtModule{name: name, v: v})
 		if o, ok := v.(crud.Module); ok {
 			ops = append(ops, o)
 		}
@@ -356,6 +396,9 @@ func BuildModules(app appkit.App, b Backend, s Server, db *orm.DB) (Deps, error)
 //	err = built.Mount(srv.Router(), devtools.Server(services.Schema)...)
 func (out *Built) Mount(r router.Router, mounts ...func(r router.Router, policy model.PolicyDescriber) error) error {
 	b := out.backend
+	if out.idem != nil {
+		r.Use(out.idem.Middleware()) // before any route: a repeated write is answered once
+	}
 	if err := b.API.MountOperations(r, out.ops, b.Public, out.d.Events, out.app.Log); err != nil {
 		return err
 	}
@@ -426,4 +469,38 @@ func warnLeftovers(conn storage.Conn, schema ddl.Schema, logger func(...any)) {
 		}
 		logger(line...)
 	}
+}
+
+// idempotencyKeep is how long a write's answer is kept to answer it again: longer than a delivery permit lives
+// (devicepermit.DefaultDays), so a write signed offline and sent twice is applied once.
+var idempotencyKeep = (8 * 24 * 60 * time.Minute).Nano()
+
+// offlineRules are the dbsync rules of every module of App.Modules that works offline, in App.Modules order.
+func offlineRules(app appkit.App, b Backend, d Deps) ([]dbsync.Rule, error) {
+	var rules []dbsync.Rule
+	for _, def := range app.Modules {
+		part, _ := partOf(b, def.Name)
+		if part.Offline == nil {
+			continue
+		}
+		r, err := part.Offline(d)
+		if err != nil {
+			return nil, fmt.ErrType(fmt.Err(def.Name), err)
+		}
+		rules = append(rules, r...)
+	}
+	return rules, nil
+}
+
+// logChanges wraps conn in a change log of the offline tables.
+func logChanges(conn storage.Conn, rules []dbsync.Rule) (*changelog.Log, error) {
+	txc, ok := conn.(changelog.TxConn)
+	if !ok {
+		return nil, ErrNoChangeLog
+	}
+	tracked := make([]changelog.NewModel, len(rules))
+	for i, r := range rules {
+		tracked[i] = r.Model
+	}
+	return changelog.New(txc, tracked...)
 }
