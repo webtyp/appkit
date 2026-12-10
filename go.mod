@@ -13,7 +13,7 @@ require (
 	webtyp.com/crud v0.0.42
 	webtyp.com/dbsync v0.3.109
 	webtyp.com/ddl v0.0.64
-	webtyp.com/definitioncheck v0.0.14
+	webtyp.com/definitioncheck v0.0.16
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.0.3
 	webtyp.com/dom v0.13.40
