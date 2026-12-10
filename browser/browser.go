@@ -142,7 +142,9 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			}
 			renewPermit(app, b, who.Id, d.Zone, len(names) > 0, func() {
 				loadPreferences(app, b.Caller, who.Id, func() {
-					d.Notices = connectNotices() // only a signed-in user has notices: the screens are built after, with them
+					if b.Device != nil {
+						d.Notices = b.Device.Notices(appkit.NoticesPath) // only a signed-in user has notices: the screens are built after, with them
+					}
 					s.Notices = d.Notices
 					withDevice(app, b, &d, &s, shared, who.Id, names, tables, func(err error) {
 						if err != nil {

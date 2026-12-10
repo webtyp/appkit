@@ -11,12 +11,12 @@ require (
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.2
 	webtyp.com/crud v0.0.42
-	webtyp.com/dbsync v0.3.109
+	webtyp.com/dbsync v0.3.115
 	webtyp.com/ddl v0.0.64
 	webtyp.com/definitioncheck v0.0.16
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.0.3
-	webtyp.com/dom v0.13.40
+	webtyp.com/dom v0.13.41
 	webtyp.com/events v0.1.17
 	webtyp.com/externalcalls v0.2.39
 	webtyp.com/fmt v1.0.5
@@ -35,7 +35,7 @@ require (
 	webtyp.com/rpc v0.2.52
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
-	webtyp.com/sse v0.2.70
+	webtyp.com/sse v0.2.78
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.6

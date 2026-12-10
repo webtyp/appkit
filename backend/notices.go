@@ -5,10 +5,12 @@ package backend
 import (
 	"webtyp.com/appkit"
 	"webtyp.com/crud"
+	"webtyp.com/dbsync"
 	"webtyp.com/events"
 	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/sse"
+	ssebackend "webtyp.com/sse/backend"
 )
 
 // allNotifier is the broadcast capability of sse.UserNotices: sends a data-less topic to every signed-in browser.
@@ -19,8 +21,22 @@ type allNotifier interface {
 // userNotices is the native server's notices stream at appkit.NoticesPath: the notifier modules get and the route
 // Mount publishes.
 func userNotices() (Notifier, router.APIModule) {
-	n := sse.NewUserNotices(appkit.NoticesPath)
+	n := ssebackend.NewUserNotices(appkit.NoticesPath)
 	return n, n
+}
+
+type headChannel struct{}
+
+func (headChannel) ResolveChannels(router.Context) ([]string, error) {
+	return []string{dbsync.HeadChannel}, nil
+}
+
+func syncEvents() dbsync.EventStream {
+	return ssebackend.NewServer(&sse.ServerConfig{
+		Path:            dbsync.EventsPath,
+		Access:          model.AccessAuthenticated,
+		ChannelProvider: headChannel{},
+	})
 }
 
 // bridgeEntityNotices forwards every crud Create/Update/Delete event on sub to a data-less NotifyAll notice

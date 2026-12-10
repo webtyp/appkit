@@ -9,6 +9,7 @@ import (
 	"webtyp.com/crud"
 	"webtyp.com/dbsync"
 	"webtyp.com/dom"
+	"webtyp.com/events"
 	"webtyp.com/fmt"
 	"webtyp.com/json"
 	"webtyp.com/model"
@@ -38,6 +39,7 @@ type Device interface {
 	dbsync.TabLock
 	dbsync.Persister
 	Listen(path string, onMessage func())
+	Notices(path string) events.Subscriber
 	WarnOnLeave(pending func() bool) // D11: closing or reloading the page asks first while pending() is true
 	Renew(origin, userID, day string, done func(err error))
 	Forget(userID string, done func(err error))

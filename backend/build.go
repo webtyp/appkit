@@ -155,7 +155,7 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 		return nil, err
 	}
 	if len(rules) > 0 {
-		devices, err := dbsync.NewServer(dbsync.ServerConfig{DB: d.DB, Log: changes, Rules: rules, Authorize: out.Authorize, Now: time.NowNano})
+		devices, err := dbsync.NewServer(dbsync.ServerConfig{DB: d.DB, Log: changes, Rules: rules, Authorize: out.Authorize, Now: time.NowNano, Events: syncEvents()})
 		if err != nil {
 			return nil, err
 		}

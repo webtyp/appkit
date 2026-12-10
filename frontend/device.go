@@ -7,7 +7,9 @@ import (
 	"webtyp.com/appkit/browser"
 	permit "webtyp.com/auth/devicepermit/frontend"
 	sync "webtyp.com/dbsync/frontend"
+	"webtyp.com/events"
 	"webtyp.com/sse"
+	ssefrontend "webtyp.com/sse/frontend"
 )
 
 // Device is the browser's tab lock, storage request, change stream and delivery permit.
@@ -20,9 +22,16 @@ var _ browser.Device = Device{}
 
 // Listen calls onMessage on every frame the server sends on path; it reconnects on its own.
 func (Device) Listen(path string, onMessage func()) {
-	stream := sse.New(&sse.Config{}).Client(&sse.ClientConfig{Endpoint: path, RetryInterval: 1000, MaxRetryDelay: 30000})
+	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path, RetryInterval: 1000, MaxRetryDelay: 30000})
 	stream.OnMessage(func(*sse.SSEMessage) { onMessage() })
 	stream.Connect()
+}
+
+// Notices opens the signed-in user's notices stream at path; it reconnects on its own.
+func (Device) Notices(path string) events.Subscriber {
+	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path, RetryInterval: 1000, MaxRetryDelay: 30000})
+	stream.Connect()
+	return ssefrontend.Subscriber{Client: stream}
 }
 
 // Renew is devicepermit's Renew.
