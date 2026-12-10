@@ -106,7 +106,14 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		return
 	}
 	signedIn := "" // who is signed in, once known: signing out forgets their key and their day
-	s.SignOut = func() { signOut(app, b, signedIn) }
+	s.SignOut = func() {
+		signOut(app, b, signedIn, func() int {
+			if s.Sync == nil {
+				return 0
+			}
+			return s.Sync.Status().Pending
+		})
+	}
 	s.IdleSeconds = sessionIdleSeconds
 	enter := func(who me.Me) { // the screens of a signed-in person, on the device when modules work offline
 		signedIn = who.Id
@@ -118,7 +125,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		case err != nil: // no server: open offline if this person signed in here today (D5)
 			if earlier, ok := signedInEarlierToday(d.Zone); ok && len(names) > 0 {
 				enter(earlier)
-				withDevice(app, b, &d, &s, shared, earlier.Id, names, tables, func(err error) {
+				withDevice(app, b, &d, &s, shared, earlier.Id, names, tables, false, func(err error) {
 					if err != nil {
 						done(s, err)
 						return
@@ -134,6 +141,8 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 			return
 		case ok:
 			enter(who)
+			earlier, sameDay := signedInEarlierToday(d.Zone)
+			newDay := len(names) > 0 && isOfflinePerson(who.Id) && (!sameDay || earlier.Id != who.Id)
 			if err := rememberToday(d.Zone, who); err != nil {
 				app.Log("appkit:", err)
 			}
@@ -146,7 +155,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 						d.Notices = b.Device.Notices(appkit.NoticesPath) // only a signed-in user has notices: the screens are built after, with them
 					}
 					s.Notices = d.Notices
-					withDevice(app, b, &d, &s, shared, who.Id, names, tables, func(err error) {
+					withDevice(app, b, &d, &s, shared, who.Id, names, tables, newDay, func(err error) {
 						if err != nil {
 							done(s, err)
 							return

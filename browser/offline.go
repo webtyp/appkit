@@ -2,6 +2,7 @@ package browser
 
 import (
 	"errors"
+	"sync"
 
 	"webtyp.com/appkit"
 	"webtyp.com/auth/me"
@@ -17,6 +18,7 @@ import (
 	"webtyp.com/preferences"
 	"webtyp.com/router"
 	"webtyp.com/rpc"
+	"webtyp.com/storage"
 	"webtyp.com/time"
 	"webtyp.com/view"
 )
@@ -44,6 +46,7 @@ type Device interface {
 	Renew(origin, userID, day string, done func(err error))
 	Forget(userID string, done func(err error))
 	Sign(userID, today, method, path, query, key string, body []byte, done func(header, value string, err error))
+	DestroySealer(name string) error
 }
 
 // What appkit keeps on this device (preferences.OfThisDevice).
@@ -125,7 +128,7 @@ func today(z time.Zone) string { return z.Date(time.NowUnix()) }
 
 // withDevice opens userID's database when the app has offline modules, makes d.Caller send their operations there
 // and the rest to the server, and calls next. dbsync.Open blocks: it runs in its own goroutine, and next runs there.
-func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session, shared *view.Records, userID string, names []string, tables []func() model.Model, next func(error)) {
+func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session, shared *view.Records, userID string, names []string, tables []func() model.Model, newDay bool, next func(error)) {
 	if len(names) == 0 {
 		next(nil)
 		return
@@ -136,7 +139,18 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 			next(err)
 			return
 		}
+		if newDay && deliverAndDestroyIfEmpty(app, b, local, userID) {
+			if c, ok := local.(interface{ Close() error }); ok {
+				_ = c.Close()
+			}
+			local, err = b.Local(localName(app, userID), dbsync.LocalModels(tables)...)
+			if err != nil {
+				next(err)
+				return
+			}
+		}
 		cfg := dbsync.ClientConfig{
+			Origin:   b.Caller.(*rpc.Caller).Origin(),
 			Local:    local,
 			Remote:   b.Caller.(*rpc.Caller),
 			Tables:   tables,
@@ -236,23 +250,27 @@ func (s permitSigner) Sign(method, path, query, key string, body []byte, done fu
 	s.permit.Sign(s.userID, today(s.zone), method, path, query, key, body, done)
 }
 
-// signOut ends the session: the device forgets the day this person may open offline (D5) and their key (nothing new
-// is signed in their name; what they wrote is still delivered, D14), then the server ends the session.
-func signOut(app appkit.App, b Browser, userID string) {
+// signOut ends the session: the device forgets the day this person may open offline (D5), their key (nothing new
+// is signed in their name; what they wrote is still delivered, D14), and destroys their local encryption sealer when
+// nothing is left queued on this device (S2/D20), then the server ends the session.
+func signOut(app appkit.App, b Browser, userID string, pending func() int) {
 	if err := signedInToday.Forget(); err != nil {
 		app.Log("appkit:", err)
 	}
 	finish := func() {
+		if err := preferences.ForgetPerson(); err != nil { // the next person sees the app's defaults
+			app.Log("appkit:", err)
+		}
 		me.SignOut(func() {
-			if err := preferences.ForgetPerson(); err != nil { // the next person sees the app's defaults
-				app.Log("appkit:", err)
-			}
 			dom.Navigate("")
 		})
 	}
 	if b.Device == nil || userID == "" {
 		finish()
 		return
+	}
+	if pending != nil && pending() == 0 {
+		destroyLocalSealer(app, b, userID)
 	}
 	b.Device.Forget(userID, func(err error) {
 		if err != nil {
@@ -285,22 +303,81 @@ func signedInEarlierToday(zone time.Zone) (me.Me, bool) {
 	return who, who.Id != ""
 }
 
+var (
+	offlineMu        sync.Mutex
+	memOfflinePeople []string
+)
+
 func offlinePeopleList() []string {
 	v, ok := offlinePeople.Get()
-	if !ok || v == "" {
-		return nil
+	if ok {
+		if v == "" {
+			return nil
+		}
+		return fmt.Convert(v).Split(listSeparator)
 	}
-	return fmt.Convert(v).Split(listSeparator)
+	offlineMu.Lock()
+	defer offlineMu.Unlock()
+	return append([]string(nil), memOfflinePeople...)
+}
+
+func isOfflinePerson(userID string) bool {
+	for _, p := range offlinePeopleList() {
+		if p == userID {
+			return true
+		}
+	}
+	return false
 }
 
 func addOfflinePerson(userID string) error {
+	if isOfflinePerson(userID) {
+		return nil
+	}
+	next := append(offlinePeopleList(), userID)
+	offlineMu.Lock()
+	memOfflinePeople = next
+	offlineMu.Unlock()
+	return offlinePeople.Set(fmt.JoinSlice(next, listSeparator))
+}
+
+func removeOfflinePerson(userID string) error {
 	people := offlinePeopleList()
+	var kept []string
 	for _, p := range people {
-		if p == userID {
-			return nil
+		if p != userID {
+			kept = append(kept, p)
 		}
 	}
-	return offlinePeople.Set(fmt.JoinSlice(append(people, userID), listSeparator))
+	if len(kept) == len(people) {
+		return nil
+	}
+	offlineMu.Lock()
+	memOfflinePeople = kept
+	offlineMu.Unlock()
+	return offlinePeople.Set(fmt.JoinSlice(kept, listSeparator))
+}
+
+func destroyLocalSealer(app appkit.App, b Browser, userID string) {
+	if err := b.Device.DestroySealer(localName(app, userID)); err != nil {
+		app.Log("appkit:", err)
+	}
+	if err := removeOfflinePerson(userID); err != nil {
+		app.Log("appkit:", err)
+	}
+}
+
+func deliverAndDestroyIfEmpty(app appkit.App, b Browser, local storage.Conn, userID string) bool {
+	pending, err := dbsync.Deliver(local, b.Caller.(*rpc.Caller), time.NowNano)
+	if err != nil {
+		app.Log("appkit:", err)
+		return false
+	}
+	if pending != 0 {
+		return false
+	}
+	destroyLocalSealer(app, b, userID)
+	return true
 }
 
 // deliverOthers sends what the other people of this device left queued, signed by them, whoever is signed in now
@@ -316,9 +393,7 @@ func deliverOthers(app appkit.App, b Browser, tables []func() model.Model, excep
 				app.Log("appkit:", err)
 				continue
 			}
-			if _, err := dbsync.Deliver(local, b.Caller.(*rpc.Caller), time.NowNano); err != nil {
-				app.Log("appkit:", err)
-			}
+			deliverAndDestroyIfEmpty(app, b, local, userID)
 		}
 	}()
 }

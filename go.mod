@@ -8,10 +8,11 @@ require (
 	webtyp.com/auth v0.0.222
 	webtyp.com/backoff v0.2.0
 	webtyp.com/changelog v0.2.66
+	webtyp.com/columncipher v0.0.2
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.2
 	webtyp.com/crud v0.0.42
-	webtyp.com/dbsync v0.3.115
+	webtyp.com/dbsync v0.3.116
 	webtyp.com/ddl v0.0.64
 	webtyp.com/definitioncheck v0.0.16
 	webtyp.com/disk v0.1.3
@@ -23,6 +24,7 @@ require (
 	webtyp.com/idempotency v0.1.35
 	webtyp.com/input v0.2.16
 	webtyp.com/json v0.5.40
+	webtyp.com/keyring v0.2.11
 	webtyp.com/lang v0.1.25
 	webtyp.com/mcp v0.3.45
 	webtyp.com/model v0.2.34
@@ -32,11 +34,11 @@ require (
 	webtyp.com/preferences v0.0.27
 	webtyp.com/rbac v0.0.78
 	webtyp.com/router v0.5.23
-	webtyp.com/rpc v0.2.52
+	webtyp.com/rpc v0.2.56
 	webtyp.com/securityevent v0.0.2
 	webtyp.com/sqlite v0.3.35
 	webtyp.com/sse v0.2.78
-	webtyp.com/storage v0.2.9
+	webtyp.com/storage v0.2.12
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.6
 	webtyp.com/view v0.6.121
@@ -68,7 +70,6 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/html v0.0.36 // indirect
-	webtyp.com/keyring v0.2.10 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.69 // indirect
 	webtyp.com/palette v0.0.47 // indirect

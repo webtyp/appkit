@@ -113,7 +113,7 @@ Si una firma real difiere de esta tabla, detente y repórtalo; nunca la adaptes 
 
 | Etapa | Repo | Qué | Estado |
 |---|---|---|---|
-| 1 | `webtyp/appkit` | `Device.DestroySealer`, `signOut`/`deliverOthers` + tests | ⏳ |
-| 2 | `webtyp/appkitc` | `b.Local` envuelto con `columncipher.Wrap` + `keyringbrowser.OpenSealer` | ⏳ |
-| 3 | `veltylabs/modules/clinical_encounter` | `EncryptedOnDevice: true` en campos clínicos + `definitionc` | ⏳ |
-| 4 | `veltylabs/mjosefa-cms` | `web/browser/main.go`, `testDevice`, `gotest` y nota de cifrado de disco | ⏳ |
+| 1 | `webtyp/appkit` | `Device.DestroySealer`, `signOut`/`deliverOthers` + tests | ✅ |
+| 2 | `webtyp/appkitc` | `b.Local` envuelto con `columncipher.Wrap` + `keyringbrowser.OpenSealer` | ✅ |
+| 3 | `veltylabs/modules/clinical_encounter` | `EncryptedOnDevice: true` en campos clínicos + `definitionc` | ✅ |
+| 4 | `veltylabs/mjosefa-cms` | `web/browser/main.go`, `testDevice`, `gotest` y nota de cifrado de disco | ✅ (`vet`/`style`/`race`/`tests`/`browser` ✅; `stories ❌` preexistente `web/server`→`jsvalue`) |

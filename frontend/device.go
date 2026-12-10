@@ -8,6 +8,7 @@ import (
 	permit "webtyp.com/auth/devicepermit/frontend"
 	sync "webtyp.com/dbsync/frontend"
 	"webtyp.com/events"
+	keyringbrowser "webtyp.com/keyring/browser"
 	"webtyp.com/sse"
 	ssefrontend "webtyp.com/sse/frontend"
 )
@@ -43,6 +44,11 @@ func (Device) Forget(userID string, done func(err error)) { permit.Forget(userID
 // Sign signs one request with userID's key, dated today (the installation's date now).
 func (Device) Sign(userID, today, method, path, query, key string, body []byte, done func(header, value string, err error)) {
 	permit.Signer{UserID: userID, Today: func() string { return today }}.Sign(method, path, query, key, body, done)
+}
+
+// DestroySealer deletes userID's local encryption key from the browser (S2/D20).
+func (Device) DestroySealer(name string) error {
+	return keyringbrowser.DestroySealer(name)
 }
 
 // WarnOnLeave asks the browser to confirm closing or reloading the page while pending() is true (D11).

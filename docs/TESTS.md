@@ -77,3 +77,5 @@
 | [TestOfflineRulesFindModulesBuiltLater](../tests/offline_test.go) | a rule's Scope finds modules built after it was declared |
 | [TestHousekeeping_PurgesExpiredVersions](../tests/housekeeping_test.go) | startup cleanup purges expired crud.Version rows while keeping recent ones |
 | [TestHousekeeping_TrimsTheChangeLog](../tests/housekeeping_test.go) | startup cleanup runs changelog.Trim when an offline module is present |
+| [TestLocalEncryption_SignOutDestroysKeyWhenQueueEmpty](../tests/local_encryption_test.go) | signing out with an empty offline queue destroys the person's local encryption sealer |
+| [TestLocalEncryption_SignOutKeepsKeyWhenQueuePending](../tests/local_encryption_test.go) | signing out with pending offline writes keeps the sealer until another session delivers them and then destroys it |
