@@ -18,7 +18,7 @@ require (
 	webtyp.com/document v0.0.3
 	webtyp.com/dom v0.13.40
 	webtyp.com/events v0.1.17
-	webtyp.com/externalcalls v0.2.0
+	webtyp.com/externalcalls v0.2.39
 	webtyp.com/fmt v1.0.5
 	webtyp.com/idempotency v0.1.35
 	webtyp.com/input v0.2.16
