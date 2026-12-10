@@ -29,7 +29,7 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.66
-	webtyp.com/preferences v0.0.2
+	webtyp.com/preferences v0.0.27
 	webtyp.com/rbac v0.0.78
 	webtyp.com/router v0.5.23
 	webtyp.com/rpc v0.2.52
