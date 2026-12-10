@@ -3,7 +3,7 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.82
+	webtyp.com/access v0.0.103
 	webtyp.com/agenttools v0.0.5
 	webtyp.com/auth v0.0.222
 	webtyp.com/backoff v0.2.0
@@ -71,7 +71,7 @@ require (
 	webtyp.com/keyring v0.2.10 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.67 // indirect
-	webtyp.com/palette v0.0.29 // indirect
+	webtyp.com/palette v0.0.46 // indirect
 	webtyp.com/sqlt v0.0.21 // indirect
 	webtyp.com/svg v0.3.46 // indirect
 	webtyp.com/user v0.3.14 // indirect
