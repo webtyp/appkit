@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"net"
@@ -113,13 +112,12 @@ func (m secretNoteModule) MountOperations(reg crud.Registry) {
 // testSealer is an in-memory Sealer whose key is replaced whenever DestroySealer runs.
 type testSealer struct{ key byte }
 
+// sealerKeys hands each new sealer a key the previous ones never had: a random one-byte key repeated the destroyed
+// key once in 255 runs, and the test then opened what a destroyed key sealed.
+var sealerKeys atomic.Uint32
+
 func newTestSealer() *testSealer {
-	var b [1]byte
-	_, _ = rand.Read(b[:])
-	if b[0] == 0 {
-		b[0] = 1
-	}
-	return &testSealer{key: b[0]}
+	return &testSealer{key: byte(sealerKeys.Add(1)%255 + 1)}
 }
 
 func (s *testSealer) Seal(plain []byte) ([]byte, error) {
