@@ -33,7 +33,7 @@ const (
 	msgLeftoverNote     = "note:"
 	msgLeftoversSkipped = "appkit: leftover columns not checked:"
 	msgNoDDLCompiler    = "the database connection does not implement ddl.Compiler"
-	msgNoSignIn         = "appkit: App.SignIn is empty — nobody can enter and every operation is denied"
+	msgNoSignIn         = "appkit: Backend.SignIn is empty — nobody can enter and every operation is denied"
 	columnSeparator     = "."
 )
 
@@ -78,7 +78,7 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	}
 	d := Deps{IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log}
 	out := &Built{app: app, backend: b, Authorize: DenyAll(app.Log)}
-	if len(app.SignIn) > 0 {
+	if len(b.SignIn) > 0 {
 		d.SignInAccounts = &lateAccounts{}
 		if notices, route := userNotices(); notices != nil {
 			d.Notices = notices
@@ -178,7 +178,7 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 	for _, m := range b.Modules {
 		grants = append(grants, m.DefaultGrants...)
 	}
-	hasSignIn := len(out.app.SignIn) > 0
+	hasSignIn := len(b.SignIn) > 0
 	if hasSignIn {
 		grants = append(grants, authority.DefaultGrants...)
 		grants = append(grants, mine.DefaultGrants...)
@@ -200,7 +200,7 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 	if !hasSignIn {
 		return nil
 	}
-	si, err := buildSignIn(*d, out.app.SignIn, b.Events, svc, s.SessionIdleMinutes)
+	si, err := buildSignIn(*d, b.SignIn, b.Events, svc, s.SessionIdleMinutes)
 	if err != nil {
 		return err
 	}

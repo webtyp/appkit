@@ -32,15 +32,15 @@ var (
 //
 //	var Browser = browser.Browser{Caller: rpc.NewCaller(""), NewIDs: newIDs, Modules: []browser.Module{{Name: catalog.Definition.Name, Screens: catalogui.Screens}}}
 type Browser struct {
-	Caller          router.Caller                     // how the browser talks to the server
-	NewIDs          func() (model.IDGenerator, error) // how ids are created in the browser
-	Modules         []Module                          // the screens of each module of App.Modules, found by Name
-	Menu            []MenuGroup                       // optional: the menu's groups and the order of their screens; nil = one group per module
-	SignIn          []view.EntryScreen                // the entry screen of each App.SignIn mode that has one, from its own package (trustedipentry.Screen)
-	DocumentEngines []document.Engine                 // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
-	Letterhead      document.Letterhead               // optional: the organisation's logo, unit and footer on every printed document; zero = none
-	Local  func(name string, models ...model.Model) (storage.Conn, error) // D2: the browser database (indexdb.New); required when a module works offline
-	Device Device                                                       // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
+	Caller          router.Caller                                                  // how the browser talks to the server
+	NewIDs          func() (model.IDGenerator, error)                              // how ids are created in the browser
+	Modules         []Module                                                       // the screens of each module of App.Modules, found by Name
+	Menu            []MenuGroup                                                    // optional: the menu's groups and the order of their screens; nil = one group per module
+	SignIn          []view.EntryScreen                                             // the entry screen of each Backend.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	DocumentEngines []document.Engine                                              // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
+	Letterhead      document.Letterhead                                            // optional: the organisation's logo, unit and footer on every printed document; zero = none
+	Local           func(name string, models ...model.Model) (storage.Conn, error) // D2: the browser database (indexdb.New); required when a module works offline
+	Device          Device                                                         // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
 }
 
 // Module is the screens of one module. Name is the module's Definition.Name; Screens nil = a module with no screen.
@@ -100,19 +100,15 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 	shared := view.NewRecords() // one page of records: what one saves the others see
 	d.Caller = shared.Caller(b.Caller)
 	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, Log: app.Log}
-	if len(app.SignIn) == 0 {
+	if len(b.SignIn) == 0 {
 		s.Screens, err = Screens(app, b, d)
 		done(s, err)
 		return
 	}
 	signedIn := "" // who is signed in, once known: signing out forgets their key and their day
 	s.SignOut = func() {
-		signOut(app, b, signedIn, func() int {
-			if s.Sync == nil {
-				return 0
-			}
-			return s.Sync.Status().Pending
-		})
+		device, _ := s.Sync.(deviceSync) // the zero deviceSync (nil client) when this session never opened the device
+		signOut(app, b, signedIn, device.c)
 	}
 	s.IdleSeconds = sessionIdleSeconds
 	enter := func(who me.Me) { // the screens of a signed-in person, on the device when modules work offline
@@ -244,8 +240,8 @@ func addEntries(s view.Session, d view.BrowserDeps, screens []view.EntryScreen, 
 const sessionIdleSeconds = 30 * 60
 
 // signInMenu is the administration of users and roles the sign-in brings to the menu; none without sign-in.
-func signInMenu(app appkit.App, d view.BrowserDeps) []view.Screen {
-	if len(app.SignIn) == 0 {
+func signInMenu(b Browser, d view.BrowserDeps) []view.Screen {
+	if len(b.SignIn) == 0 {
 		return nil
 	}
 	return accessui.Screens(d.Caller)
@@ -255,7 +251,7 @@ func signInMenu(app appkit.App, d view.BrowserDeps) []view.Screen {
 // administration of the sign-in first when the app has one, then each module's in App.Modules order (the first one
 // opens first). A Menu that lists an unknown or repeated screen, or leaves one out, is an error.
 func Screens(app appkit.App, b Browser, d view.BrowserDeps) ([]view.Screen, error) {
-	out := signInMenu(app, d)
+	out := signInMenu(b, d)
 	for _, def := range app.Modules {
 		for _, m := range b.Modules {
 			if m.Name == def.Name && m.Screens != nil {

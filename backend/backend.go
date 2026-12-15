@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"webtyp.com/auth"
 	"webtyp.com/country"
 	"webtyp.com/crud"
 	"webtyp.com/dbsync"
@@ -41,6 +42,7 @@ type Backend struct {
 	API     API                   // publishes the operations (rpc.JSON{})
 	Agents  Agents                // lets an AI agent use what App.OpenToAgents opens (mcp.Tools{}); nil = no agent endpoint
 	Public  []crud.Public         // actions visitors may call without a session; nil = none
+	SignIn  []auth.Mode           // the sign-in modes the app offers (e.g. passkey.Mode, trustedip.Mode); none = nobody enters and every guarded operation is denied
 	Routes  func(r router.Router) // the app's own routes; nil = none
 	Modules []Module              // how each module of App.Modules is built, found by Name
 }

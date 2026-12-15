@@ -23,8 +23,8 @@ flowchart TD
 
 | File | Package / Tag | Responsibility |
 |---|---|---|
-| [`app.go`](../app.go) | `appkit` | `App` (its `SignIn` lists `auth.Mode` values), shared errors |
-| [`backend/backend.go`](../backend/backend.go) | `appkit/backend` | `Backend`, `Module`, `Server`, `API`, `Agents`, `Parts`, `Deps`, `FindBuiltModule` |
+| [`app.go`](../app.go) | `appkit` | `App`, shared errors |
+| [`backend/backend.go`](../backend/backend.go) | `appkit/backend` | `Backend` (`SignIn` lists `auth.Mode` values), `Module`, `Server`, `API`, `Agents`, `Parts`, `Deps`, `FindBuiltModule` |
 | [`backend/build.go`](../backend/build.go) | `appkit/backend` | `Build`, `Built.Mount`, `BuildModules`, leftovers check |
 | [`backend/signin.go`](../backend/signin.go) | `appkit/backend` | The sign-in by trusted IP: users, roles, first administrator, rate limit |
 | [`backend/external_calls.go`](../backend/external_calls.go) | `appkit/backend` | Queue adapter, runner and background executor |
@@ -37,7 +37,7 @@ flowchart TD
 ### Build and Mount
 
 1. `Build` checks what the app declared (log, broker, API, ids, one part per listed module and no part for an unlisted one), opens the database, builds each module in `App.Modules` order and adds the `Parts` a module offers.
-2. With `App.SignIn` it builds `authority`, `access` and `rbac` **after** the modules, so the optional staff register is found among the built ones; without it every operation is denied and the log says so.
+2. With `Backend.SignIn` it builds `authority`, `access` and `rbac` **after** the modules, so the optional staff register is found among the built ones; without it every operation is denied and the log says so.
 3. `DefaultGrants` are ensured on `rbac.RoleAuthenticated`; the external-calls queue is created and its executor started when a module declares calls.
 4. The `main` creates the HTTP server with `built.Authn/Authorize/Policy` and calls `built.Mount`: `Backend.API` publishes the operations (and checks every `Backend.Public` action is offered), `Backend.Agents` the allowed tools, then the extra mounts (dev tools) and `Backend.Routes`.
 
@@ -53,7 +53,7 @@ flowchart TD
 
 The server wraps the database in a change log of the offline tables and serves `dbsync`; every app answers a repeated write once. The browser opens one database per person, builds offline modules (`Offline func(d browser.OfflineDeps)`) in `App.Modules` order so each finds the ones before it with `d.Module(name)`, splits operations between device (only `LocalScreens: true`) and server (the zero value lends data only), opens offline the same day, renews and forgets the permit, and delivers the other people's queues on open.
 
-`Session.Sync` carries the device's state to the layout; closing with changes waiting asks first; an offline start shows the screens (`ServerDown` only when nobody may open offline).
+`Session.Sync` carries the device's state to the layout; closing with changes waiting asks first; an offline start shows the screens (`ServerDown` only when nobody may open offline). Signing out closes the device's `dbsync` client; anything left queued is delivered on the next open (`deliverOthers`).
 
 ### Browser
 

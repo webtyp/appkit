@@ -239,14 +239,14 @@ func TestBuild_NoSignInSaysSo(t *testing.T) {
 	if got.Authn != nil || got.Authorize("u", "fake", model.Read) {
 		t.Fatal("no SignIn: no session middleware and every operation denied")
 	}
-	if len(linesWith(lines, "App.SignIn is empty")) != 1 {
+	if len(linesWith(lines, "Backend.SignIn is empty")) != 1 {
 		t.Fatalf("want one line saying nobody can enter, got %q", lines)
 	}
 }
 
 func TestBuild_SignInGivesTheSessionAndTheRoles(t *testing.T) {
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	got := build(t, app, b, s)
 	if got.Authn == nil || got.Authorize == nil {
 		t.Fatalf("sign-in must give Authn and Authorize: %+v", got)
@@ -259,7 +259,7 @@ func TestBuild_SignInGivesTheSessionAndTheRoles(t *testing.T) {
 func TestBuild_ModesGetThePiecesAndMakeAdminGivesTheRole(t *testing.T) {
 	mode := &fakeMode{}
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
-	app.SignIn = []auth.Mode{mode}
+	b.SignIn = []auth.Mode{mode}
 	build(t, app, b, s)
 	p := mode.ports
 	if p == nil || p.Identities == nil || p.MakeAdmin == nil || p.HasAdmin == nil || p.Built == nil {
@@ -286,7 +286,7 @@ func TestBuild_ModesGetThePiecesAndMakeAdminGivesTheRole(t *testing.T) {
 func TestBuild_AModeThatCannotBeBuiltStopsTheStart(t *testing.T) {
 	want := errors.New("mode refused")
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
-	app.SignIn = []auth.Mode{&fakeMode{buildErr: want}}
+	b.SignIn = []auth.Mode{&fakeMode{buildErr: want}}
 	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); !errors.Is(err, want) {
 		t.Fatalf("a mode that cannot be built must stop the start, got %v", err)
 	}
@@ -411,7 +411,7 @@ func TestMount_NoAgentsNoMCPEndpoint(t *testing.T) {
 func agentKit() (appkit.App, backend.Backend, backend.Server) {
 	app, b, s := fakeKit()
 	app.Modules = []model.ModuleDefinition{fakeOps{}.Definition()}
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	def := fakeOps{}.Definition().Entities[0]
 	def.OfferedToAgents = model.Read
 	app.OpenToAgents = []*model.Definition{&def}
@@ -563,7 +563,7 @@ func linesWith(lines []string, part string) []string {
 
 func TestMount_EachModeBringsItsOwnRoutes(t *testing.T) {
 	app, b, s := fakeKit()
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	r, err := mounted(t, app, b, s, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -589,7 +589,7 @@ func TestMount_WithoutSignInThereAreNoSessionRoutes(t *testing.T) {
 // real permission appkit builds (rbac). Anyone with a session passes the permission; without a session it is refused.
 func TestMount_EverySignedInPersonReadsMe(t *testing.T) {
 	app, b, s := fakeKit()
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	built := build(t, app, b, s)
 	path := rpc.DefaultPrefix + "/user/me"
 
@@ -616,7 +616,7 @@ func TestMount_EverySignedInPersonReadsMe(t *testing.T) {
 // Every app with a sign-in keeps each person's preferences (webtyp/preferences): the app lists no module for it.
 func TestMount_EverySignedInPersonKeepsTheirPreferences(t *testing.T) {
 	app, b, s := fakeKit()
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	built := build(t, app, b, s)
 	path := rpc.DefaultPrefix + "/" + mine.Definition.Name + "/" + mine.PreferenceModel.Name
 
@@ -681,7 +681,7 @@ func fromLAN(r *mock.Router, path, ip, body string) int {
 func TestBuild_TrustedIPModeUsesTheAppsRegister(t *testing.T) {
 	staff := &staffRegister{namedMod: namedMod{"staff"}}
 	app, b, s := kit(part("staff", returns(staff)))
-	app.SignIn = []auth.Mode{trustedip.Mode{Devices: model.ModuleDefinition{Name: "staff"}}}
+	b.SignIn = []auth.Mode{trustedip.Mode{Devices: model.ModuleDefinition{Name: "staff"}}}
 	r, err := mounted(t, app, b, s, nil)
 	if err != nil {
 		t.Fatal(err)

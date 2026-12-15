@@ -12,7 +12,7 @@ import (
 // serious event (a forged token) raises one at once (SECURITY_OBSERVABILITY D2, D5).
 func TestBuild_RepeatedFailedSignInsRaiseOneAlert(t *testing.T) {
 	app, b, s := kit(part("a", returns(namedMod{"a"})))
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	var alerts []notify.Alert
 	if _, err := notify.Subscribe(b.Events, func(a notify.Alert) { alerts = append(alerts, a) }, func(error) {}); err != nil {
 		t.Fatal(err)

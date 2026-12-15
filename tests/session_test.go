@@ -7,7 +7,6 @@ import (
 
 	"webtyp.com/appkit"
 	"webtyp.com/appkit/browser"
-	"webtyp.com/auth"
 	"webtyp.com/auth/me"
 	"webtyp.com/model"
 	"webtyp.com/router"
@@ -137,7 +136,6 @@ func TestNewSession_WithoutSignInThereAreNoEntryScreens(t *testing.T) {
 
 func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1")})
-	app.SignIn = []auth.Mode{&fakeMode{}, &fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true), fakeScreen(false)}
 	b.Caller = meCaller{}
 	s, err := newSession(app, b)
@@ -154,7 +152,6 @@ func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t 
 
 func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
-	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	s, err := newSession(app, b)
@@ -168,7 +165,6 @@ func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 
 func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
-	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{err: unreachableErr{}}
 	s, err := newSession(app, b)
@@ -185,7 +181,6 @@ func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 func TestNewSession_ScreensKnowWhatThePersonMayDo(t *testing.T) {
 	var signedIn, nobody view.BrowserDeps
 	app, b := browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { signedIn = d; return nil }})
-	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	if _, err := newSession(app, b); err != nil {
@@ -196,7 +191,6 @@ func TestNewSession_ScreensKnowWhatThePersonMayDo(t *testing.T) {
 	}
 
 	app, b = browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { nobody = d; return nil }})
-	app.SignIn = []auth.Mode{&fakeMode{}}
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
 	b.Caller = meCaller{}
 	if _, err := newSession(app, b); err != nil {

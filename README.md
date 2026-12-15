@@ -14,7 +14,7 @@ With appkit, the app declares `App` (what it is, its modules once), `Backend` (h
 |---|---|
 | `config/server.go`, `config/auth.go`, `config/client.go` | `App` + `Backend` + `Server` + `Browser` |
 | Every module listed for the server and again for the menu | `App.Modules`, once, in build order |
-| Login wiring written by hand | `App.SignIn: []auth.Mode{trustedip.Mode{Devices: staffmanager.Definition}}` — each mode is a value; appkit builds it and never names it |
+| Login wiring written by hand | `Backend.SignIn: []auth.Mode{trustedip.Mode{Devices: staffmanager.Definition}}` — each mode is a value; appkit builds it and never names it |
 | Adapters written by hand between modules | the module that provides exports a plain type; the app joins them with `FindBuiltModule` |
 
 ## Before You Start
@@ -32,7 +32,6 @@ With appkit, the app declares `App` (what it is, its modules once), `Backend` (h
 var App = appkit.App{
 	Name: "Acme", TenantID: "acme", Timezone: "America/Santiago",
 	Countries: country.Catalog{ /* the default country and which go first */ },
-	SignIn:    []auth.Mode{passkey.Mode{Origin: "https://app.example.com"}}, // without modes nobody enters and every guarded operation is denied
 	Modules:   []model.ModuleDefinition{catalog.Definition, devices.Definition, staff.Definition},
 	Log:       log.Println, // required (ErrNoLog)
 }
@@ -105,7 +104,7 @@ browser.Module{Name: encounter.Definition.Name, Screens: encounterui.Screens, Of
 browser.Browser{…, Local: indexdb.New, Device: frontend.Device{}}   // frontend = webtyp.com/appkit/frontend
 ```
 
-and `devicepermit.Mode{}` in `App.SignIn`.
+and `devicepermit.Mode{}` in `Backend.SignIn` (`webtyp.com/auth/devicepermit/backend`).
 
 ### Importing history
 
@@ -117,8 +116,8 @@ and `devicepermit.Mode{}` in `App.SignIn`.
 |---|---|
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Design and decisions |
 | [`docs/TESTS.md`](docs/TESTS.md) | Test suite inventory |
-| [`app.go`](app.go) | `App` (its `SignIn` lists `auth.Mode` values) |
-| [`backend/backend.go`](backend/backend.go) | `Backend`, `Module`, `Server`, `API`, `Agents`, `Deps`, `FindBuiltModule` |
+| [`app.go`](app.go) | `App`, shared errors |
+| [`backend/backend.go`](backend/backend.go) | `Backend` (`SignIn` lists `auth.Mode` values), `Module`, `Server`, `API`, `Agents`, `Deps`, `FindBuiltModule` |
 | [`backend/build.go`](backend/build.go) | `Build`, `Built.Mount`, `BuildModules` |
 | [`backend/signin.go`](backend/signin.go) / [`browser/signin.go`](browser/signin.go) | The sign-in by trusted IP, server and screens |
 | [`browser/browser.go`](browser/browser.go) | `Browser`, `Module`, `Run`, `NewSession` |

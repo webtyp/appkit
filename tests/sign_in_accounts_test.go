@@ -35,7 +35,7 @@ func TestSignInAccounts_ReachTheModeAfterBuild(t *testing.T) {
 	}
 
 	app, b, s := kit(part("staff", capture))
-	app.SignIn = []auth.Mode{&givingMode{}}
+	b.SignIn = []auth.Mode{&givingMode{}}
 	build(t, app, b, s)
 	if got == nil {
 		t.Fatal("a module of an app with sign-in must get Deps.SignInAccounts")
@@ -45,7 +45,7 @@ func TestSignInAccounts_ReachTheModeAfterBuild(t *testing.T) {
 	}
 
 	app, b, s = kit(part("staff", capture))
-	app.SignIn = []auth.Mode{&fakeMode{}}
+	b.SignIn = []auth.Mode{&fakeMode{}}
 	build(t, app, b, s)
 	if _, err := got.GiveSignIn("12345678-5", "Ana"); !errors.Is(err, backend.ErrNoAccountGiver) {
 		t.Fatalf("no mode gives accounts: err = %v, want ErrNoAccountGiver", err)

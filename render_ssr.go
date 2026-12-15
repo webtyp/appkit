@@ -1,5 +1,3 @@
-//go:build !wasm
-
 package appkit
 
 import "webtyp.com/lang"

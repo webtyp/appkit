@@ -5,14 +5,14 @@ go 1.27.4
 require (
 	webtyp.com/access v0.0.103
 	webtyp.com/agenttools v0.0.5
-	webtyp.com/auth v0.0.222
+	webtyp.com/auth v0.0.238
 	webtyp.com/backoff v0.2.0
 	webtyp.com/changelog v0.2.66
 	webtyp.com/columncipher v0.0.2
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.2
 	webtyp.com/crud v0.0.42
-	webtyp.com/dbsync v0.3.116
+	webtyp.com/dbsync v0.3.117
 	webtyp.com/ddl v0.0.64
 	webtyp.com/definitioncheck v0.0.16
 	webtyp.com/disk v0.1.3

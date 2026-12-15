@@ -19,7 +19,7 @@
 | [TestBuild_DepsCarryTheInstallation](../tests/kit_test.go) | Deps carries the zone, tenant, database, ids, events, queue and log |
 | [TestBuild_WhatTheAppForgotIsNamed](../tests/kit_test.go) | a missing log, events, API, ids, driver, valid zone or sign-in is a named error |
 | [TestBuild_WithoutAddressBuildsNothingAndDeniesAll](../tests/kit_test.go) | without a database address no module is built and everything is denied |
-| [TestBuild_NoSignInSaysSo](../tests/kit_test.go) | without App.SignIn the log says nobody can enter and every operation is denied |
+| [TestBuild_NoSignInSaysSo](../tests/kit_test.go) | without Backend.SignIn the log says nobody can enter and every operation is denied |
 | [TestBuild_SignInGivesTheSessionAndTheRoles](../tests/kit_test.go) | a chosen sign-in mode gives Authn and an Authorize that refuses a person with no role |
 | [TestSignInAccounts_ReachTheModeAfterBuild](../tests/sign_in_accounts_test.go) | a module built before the sign-in gives accounts through the mode that can (auth.GivesSignIn); with none it answers ErrNoAccountGiver |
 | [TestBuild_ModesGetThePiecesAndMakeAdminGivesTheRole](../tests/kit_test.go) | each mode is built with every piece (identities, MakeAdmin, HasAdmin, Built); MakeAdmin makes HasAdmin true; Built finds the app's module |
@@ -49,7 +49,7 @@
 | [TestMenu_OrderIsTheOrderWritten](../tests/menu_test.go) | Browser.Menu shows its groups and the screens inside them in the order written |
 | [TestMenu_WrongMenuStopsTheApp](../tests/menu_test.go) | a Menu that names an unknown or repeated screen, leaves one out, or has an empty group fails NewSession |
 | [TestNewSession_WhatTheAppForgotIsNamed](../tests/session_test.go) | a missing log, caller, ids, zone, screens part or unlisted part is a named error |
-| [TestNewSession_WithoutSignInThereAreNoEntryScreens](../tests/session_test.go) | without App.SignIn there are no entry screens, no sign-out and no administration screens |
+| [TestNewSession_WithoutSignInThereAreNoEntryScreens](../tests/session_test.go) | without Browser.SignIn there are no entry screens, no sign-out and no administration screens |
 | [TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration](../tests/session_test.go) | nobody signed in: one entry screen per mode open at this door, SignOut, an idle lock, and the users and roles administration first |
 | [TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens](../tests/session_test.go) | a signed-in user comes in Session.User with their grants; no entry screens |
 | [TestNewSession_ScreensKnowWhatThePersonMayDo](../tests/session_test.go) | the screens get BrowserDeps.Can with the signed-in person's grants; nobody signed in gets none |
@@ -78,4 +78,4 @@
 | [TestHousekeeping_PurgesExpiredVersions](../tests/housekeeping_test.go) | startup cleanup purges expired crud.Version rows while keeping recent ones |
 | [TestHousekeeping_TrimsTheChangeLog](../tests/housekeeping_test.go) | startup cleanup runs changelog.Trim when an offline module is present |
 | [TestLocalEncryption_SignOutDestroysKeyWhenQueueEmpty](../tests/local_encryption_test.go) | signing out with an empty offline queue destroys the person's local encryption sealer |
-| [TestLocalEncryption_SignOutKeepsKeyWhenQueuePending](../tests/local_encryption_test.go) | signing out with pending offline writes keeps the sealer until another session delivers them and then destroys it |
+| [TestLocalEncryption_SignOutKeepsKeyWhenQueuePending](../tests/local_encryption_test.go) | signing out with pending offline writes keeps the sealer until another session delivers them once and then destroys it |

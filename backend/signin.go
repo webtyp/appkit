@@ -18,7 +18,7 @@ const (
 	modeDevAutologin   = "dev_autologin" // the development auto-login is not news
 )
 
-// signIn is what appkit builds for App.SignIn: who the caller is, what they may do, the users and the roles. It
+// signIn is what appkit builds for Backend.SignIn: who the caller is, what they may do, the users and the roles. It
 // builds every mode the app chose with the same pieces and never knows which mode it is.
 type signIn struct {
 	users  *authority.Module
@@ -55,7 +55,7 @@ func hasAdmin(d Deps, roles *rbac.Service) (bool, error) {
 	return n > 0, err
 }
 
-// buildSignIn builds users, roles and every mode of App.SignIn on d.DB, once every module is built so a mode can find
+// buildSignIn builds users, roles and every mode of Backend.SignIn on d.DB, once every module is built so a mode can find
 // the module it needs (Ports.Built).
 func buildSignIn(d Deps, modes []auth.Mode, broker events.Broker, rbacSvc *rbac.Service, idleMinutes int) (*signIn, error) {
 	if broker != nil {

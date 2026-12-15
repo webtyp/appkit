@@ -24,13 +24,13 @@ import (
 )
 
 var (
-	ErrNoLocal         = errors.New("appkit: a module works offline but Browser.Local is nil — give it the browser database (indexdb.New)")
-	ErrNoDevice        = errors.New("appkit: a module works offline but Browser.Device is nil — give it appkit/frontend.Device{}")
+	ErrNoLocal                 = errors.New("appkit: a module works offline but Browser.Local is nil — give it the browser database (indexdb.New)")
+	ErrNoDevice                = errors.New("appkit: a module works offline but Browser.Device is nil — give it appkit/frontend.Device{}")
 	ErrOfflineHalf             = errors.New("appkit: a module of Browser.Modules sets only one of Offline and Tables (or Daily) — set both, or neither")
 	ErrNoOfflineModule         = errors.New("appkit: no offline module of that name is built yet — list it before the one that needs it in App.Modules, with Offline")
 	ErrLocalScreensNeedOffline = errors.New("appkit: a module of Browser.Modules sets LocalScreens without Offline — give it Offline and Tables, or drop LocalScreens")
-	ErrOfflineNeedsRPC = errors.New("appkit: a module works offline but Browser.Caller is not an rpc caller — give it rpc.NewCaller(\"\")")
-	errNoFiles         = errors.New("appkit: this connection cannot send or fetch files")
+	ErrOfflineNeedsRPC         = errors.New("appkit: a module works offline but Browser.Caller is not an rpc caller — give it rpc.NewCaller(\"\")")
+	errNoFiles                 = errors.New("appkit: this connection cannot send or fetch files")
 )
 
 // Device is what only a browser has (appkit/frontend.Device{}): the tab lock and the storage request of dbsync, the
@@ -150,19 +150,19 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 			}
 		}
 		cfg := dbsync.ClientConfig{
-			Origin:   b.Caller.(*rpc.Caller).Origin(),
-			Local:    local,
-			Remote:   b.Caller.(*rpc.Caller),
-			Tables:   tables,
-			Daily:    dailyTables(b),
-			Zone:     &d.Zone,
+			Origin: b.Caller.(*rpc.Caller).Origin(),
+			Local:  local,
+			Remote: b.Caller.(*rpc.Caller),
+			Tables: tables,
+			Daily:  dailyTables(b),
+			Zone:   &d.Zone,
 			Modules: func(db *orm.DB, ids model.IDGenerator) ([]crud.Module, error) {
 				return buildOffline(app, b, OfflineDeps{DB: db, IDs: ids, TenantID: app.TenantID, Zone: d.Zone, Countries: app.Countries})
 			},
-			TenantID: app.TenantID,
-			UserID:   userID,
-			Now:      time.NowNano,
-			Records:  shared,
+			TenantID:  app.TenantID,
+			UserID:    userID,
+			Now:       time.NowNano,
+			Records:   shared,
 			Lock:      b.Device,
 			Persister: b.Device,
 			Signer:    permitSigner{permit: b.Device, userID: userID, zone: d.Zone},
@@ -251,9 +251,10 @@ func (s permitSigner) Sign(method, path, query, key string, body []byte, done fu
 }
 
 // signOut ends the session: the device forgets the day this person may open offline (D5), their key (nothing new
-// is signed in their name; what they wrote is still delivered, D14), and destroys their local encryption sealer when
-// nothing is left queued on this device (S2/D20), then the server ends the session.
-func signOut(app appkit.App, b Browser, userID string, pending func() int) {
+// is signed in their name; what they wrote is still delivered, D14), closes this person's device client, so only the
+// next open delivers what they left queued (D14), and destroys their local encryption sealer when nothing is left
+// queued on this device (S2/D20), then the server ends the session.
+func signOut(app appkit.App, b Browser, userID string, device *dbsync.Client) {
 	if err := signedInToday.Forget(); err != nil {
 		app.Log("appkit:", err)
 	}
@@ -269,7 +270,14 @@ func signOut(app appkit.App, b Browser, userID string, pending func() int) {
 		finish()
 		return
 	}
-	if pending != nil && pending() == 0 {
+	pending := 0 // no device client: nothing of theirs is queued in this tab
+	if device != nil {
+		if err := device.Close(); err != nil { // it waits for a sync in flight; nothing leaves it afterwards
+			app.Log("appkit:", err)
+		}
+		pending = device.Status().Pending
+	}
+	if pending == 0 {
 		destroyLocalSealer(app, b, userID)
 	}
 	b.Device.Forget(userID, func(err error) {

@@ -312,13 +312,13 @@ func openTestOfflineSession(t *testing.T, srvURL string, dev *testEncryptionDevi
 		TenantID: "t1",
 		Name:     "acme",
 		Timezone: "America/Santiago",
-		SignIn:   []auth.Mode{&fakeMode{}},
 		Modules:  []model.ModuleDefinition{{Name: "notes"}},
 		Log:      func(a ...any) { t.Log(a...) },
 	}
 	b := browser.Browser{
 		Caller: rpc.NewCaller(srvURL),
 		NewIDs: func() (model.IDGenerator, error) { return unixid.NewUnixID() },
+		SignIn: []view.EntryScreen{fakeScreen(true)},
 		Local:  dev.local,
 		Device: dev,
 		Modules: []browser.Module{{

@@ -68,7 +68,6 @@ func TestBuild_EnsuresAppRolesAndModuleUseGrants(t *testing.T) {
 		TenantID: "clinic",
 		Timezone: "UTC",
 		Industry: model.IndustryHumanHealth,
-		SignIn:   []auth.Mode{&fakeMode{}},
 		Roles: []model.Role{
 			{Code: "reception", Name: "Reception", Use: model.WorksWithAllRecords},
 		},
@@ -78,6 +77,7 @@ func TestBuild_EnsuresAppRolesAndModuleUseGrants(t *testing.T) {
 	b := backend.Backend{
 		Events: &inprocess.Broker{},
 		API:    rpc.JSON{},
+		SignIn: []auth.Mode{&fakeMode{}},
 		Modules: []backend.Module{{
 			Name:  "clients",
 			Build: func(d backend.Deps) (model.ModuleNaming, error) { return namedMod{"clients"}, nil },
@@ -123,7 +123,6 @@ func TestBuild_ResolvesModuleUseFromUserRoles(t *testing.T) {
 		TenantID: "clinic",
 		Timezone: "UTC",
 		Industry: model.IndustryHumanHealth,
-		SignIn:   []auth.Mode{&fakeMode{}},
 		Roles: []model.Role{
 			{
 				Code:      "practitioner",
@@ -138,6 +137,7 @@ func TestBuild_ResolvesModuleUseFromUserRoles(t *testing.T) {
 	b := backend.Backend{
 		Events: &inprocess.Broker{},
 		API:    rpc.JSON{},
+		SignIn: []auth.Mode{&fakeMode{}},
 		Modules: []backend.Module{{
 			Name:  "rooms",
 			Build: func(d backend.Deps) (model.ModuleNaming, error) { return mod, nil },
