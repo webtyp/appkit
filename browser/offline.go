@@ -160,6 +160,7 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 			Remote: b.Caller.(*rpc.Caller),
 			Tables: tables,
 			Daily:  dailyTables(b),
+			Shown:  shownTables(b),
 			Zone:   &d.Zone,
 			Modules: func(db *orm.DB, ids model.IDGenerator) ([]crud.Module, error) {
 				return buildOffline(app, b, OfflineDeps{DB: db, IDs: ids, TenantID: app.TenantID, Zone: d.Zone, Countries: app.Countries})
@@ -278,6 +279,18 @@ func dailyTables(b Browser) []func() model.Model {
 	var out []func() model.Model
 	for _, m := range b.Modules {
 		out = append(out, m.Daily...)
+	}
+	return out
+}
+
+// shownTables are the Tables and Daily tables of every module whose screens read this device's copy (D60).
+func shownTables(b Browser) []func() model.Model {
+	var out []func() model.Model
+	for _, m := range b.Modules {
+		if m.LocalScreens {
+			out = append(out, m.Tables...)
+			out = append(out, m.Daily...)
+		}
 	}
 	return out
 }

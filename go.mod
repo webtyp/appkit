@@ -88,6 +88,7 @@ replace (
 	webtyp.com/auth => ../auth
 	webtyp.com/backoff => ../backoff
 	webtyp.com/changelog => ../changelog
+	webtyp.com/dbsync => ../dbsync
 	webtyp.com/indexdb => ../indexdb
 	webtyp.com/keyring => ../keyring
 	webtyp.com/sse => ../sse
