@@ -22,6 +22,7 @@
 | [TestBuild_NoSignInSaysSo](../tests/kit_test.go) | without Backend.SignIn the log says nobody can enter and every operation is denied |
 | [TestBuild_SignInGivesTheSessionAndTheRoles](../tests/kit_test.go) | a chosen sign-in mode gives Authn and an Authorize that refuses a person with no role |
 | [TestSignInAccounts_ReachTheModeAfterBuild](../tests/sign_in_accounts_test.go) | a module built before the sign-in gives accounts through the mode that can (auth.GivesSignIn); with none it answers ErrNoAccountGiver |
+| [TestDeps_ConnectedBrowsersNeverNil](../tests/sign_in_accounts_test.go) | `Deps.SignedInBrowserCount` is never nil and returns 0 when the app has no sign-in |
 | [TestBuild_ModesGetThePiecesAndMakeAdminGivesTheRole](../tests/kit_test.go) | each mode is built with every piece (identities, MakeAdmin, HasAdmin, Built); MakeAdmin makes HasAdmin true; Built finds the app's module |
 | [TestBuild_AModeThatCannotBeBuiltStopsTheStart](../tests/kit_test.go) | a mode whose Build fails stops Build with that error |
 | [TestBuild_DefaultGrantsGoToTheAuthenticatedRole](../tests/kit_test.go) | DefaultGrants of the modules are ensured on the authenticated role with appkit's own rbac |
@@ -88,3 +89,4 @@
 | [TestServerSchedule_RunsModuleTasks](../tests/schedule_test.go) | backend.Build collects Tasks from modules implementing schedule.Scheduled and starts Runner |
 | [TestBrowserSchedule_RunsOnlyWithSession](../tests/schedule_test.go) | browser.NewSession runs Module.Tasks only when a session is open and stops on SignOut |
 | [TestBackend_LogsUnindexedReadOnce](../tests/unindexed_read_test.go) | backend.Build wires WithUnindexedReport and logs msgUnindexedRead once per table+columns |
+| [TestSession_ServerLinkFromNotices](../tests/server_connection_test.go) | Session.ServerConnection is populated from Device.Notices when it implements view.ServerConnection |

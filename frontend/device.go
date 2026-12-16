@@ -24,14 +24,14 @@ var _ browser.Device = Device{}
 
 // Listen calls onMessage on every frame the server sends on path; it reconnects on its own.
 func (Device) Listen(path string, onMessage func()) {
-	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path, RetryInterval: 1000, MaxRetryDelay: 30000})
+	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path})
 	stream.OnMessage(func(*sse.SSEMessage) { onMessage() })
 	stream.Connect()
 }
 
 // Notices opens the signed-in user's notices stream at path; it reconnects on its own.
 func (Device) Notices(path string) events.Subscriber {
-	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path, RetryInterval: 1000, MaxRetryDelay: 30000})
+	stream := ssefrontend.NewClient(&sse.ClientConfig{Endpoint: path})
 	stream.Connect()
 	return ssefrontend.Subscriber{Client: stream}
 }

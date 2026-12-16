@@ -171,6 +171,9 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 				loadPreferences(app, b.Caller, who.Id, func() {
 					if b.Device != nil {
 						d.Notices = b.Device.Notices(appkit.NoticesPath) // only a signed-in user has notices: the screens are built after, with them
+						if conn, ok := d.Notices.(view.ServerConnection); ok {
+							s.ServerConnection = conn
+						}
 					}
 					s.Notices = d.Notices
 					withDevice(app, b, &d, &s, shared, who.Id, names, tables, newDay, func(local storage.Conn, err error) {

@@ -86,9 +86,11 @@ require (
 replace (
 	webtyp.com/access => ../access
 	webtyp.com/auth => ../auth
+	webtyp.com/backoff => ../backoff
 	webtyp.com/changelog => ../changelog
 	webtyp.com/indexdb => ../indexdb
 	webtyp.com/keyring => ../keyring
+	webtyp.com/sse => ../sse
 	webtyp.com/storage => ../storage
 	webtyp.com/view => ../view
 	webtyp.com/webauthn => ../webauthn
