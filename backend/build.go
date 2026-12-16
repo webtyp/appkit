@@ -65,6 +65,8 @@ type Built struct {
 // With a database it also logs, one line each, the columns schema's models no longer have but that still hold
 // data; it never drops them and never refuses to start. where.Database "" = no database: nothing is built and everything
 // is denied. where.Files is the folder of uploaded files, given to every entity with a file field (crud.SetDefaultFiles).
+func noSignedInBrowsers() int { return 0 }
+
 func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Schema) (*Built, error) {
 	if err := check(app, b, s); err != nil {
 		return nil, err
@@ -80,12 +82,15 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	if clockUnsynced != nil && clockUnsynced() {
 		app.Log(msgClockUnsynced)
 	}
-	d := Deps{IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log}
+	d := Deps{IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log, SignedInBrowserCount: noSignedInBrowsers}
 	out := &Built{app: app, backend: b, Authorize: DenyAll(app.Log)}
 	if len(b.SignIn) > 0 {
 		d.SignInAccounts = &lateAccounts{}
 		if notices, route := userNotices(); notices != nil {
 			d.Notices = notices
+			if c, ok := notices.(interface{ OpenStreamCount() int }); ok {
+				d.SignedInBrowserCount = c.OpenStreamCount
+			}
 			out.api = append(out.api, route)
 		}
 	}
@@ -416,7 +421,7 @@ func BuildModules(app appkit.App, b Backend, s Server, db *orm.DB) (Deps, error)
 	if err != nil {
 		return Deps{}, err
 	}
-	d := Deps{DB: db, IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log, Queue: NewCallQueue(q)}
+	d := Deps{DB: db, IDs: ids, Events: b.Events, Subscriber: b.Events, TenantID: app.TenantID, Zone: zone, Countries: app.Countries, Log: app.Log, Queue: NewCallQueue(q), SignedInBrowserCount: noSignedInBrowsers}
 	if _, err := buildModules(app, b, &d); err != nil {
 		return Deps{}, err
 	}

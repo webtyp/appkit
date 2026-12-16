@@ -90,3 +90,4 @@
 | [TestBrowserSchedule_RunsOnlyWithSession](../tests/schedule_test.go) | browser.NewSession runs Module.Tasks only when a session is open and stops on SignOut |
 | [TestBackend_LogsUnindexedReadOnce](../tests/unindexed_read_test.go) | backend.Build wires WithUnindexedReport and logs msgUnindexedRead once per table+columns |
 | [TestSession_ServerLinkFromNotices](../tests/server_connection_test.go) | Session.ServerConnection is populated from Device.Notices when it implements view.ServerConnection |
+| [TestBuildModules_SetsSignedInBrowserCount](../tests/build_modules_test.go) | BuildModules sets a non-nil Deps.SignedInBrowserCount returning 0 |
