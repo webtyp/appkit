@@ -1,6 +1,8 @@
 package backend
 
 import (
+	"sync"
+
 	"webtyp.com/access"
 	"webtyp.com/appkit"
 	"webtyp.com/auth/authority"
@@ -17,12 +19,14 @@ import (
 	"webtyp.com/preferences/mine"
 	"webtyp.com/rbac"
 	"webtyp.com/router"
+	"webtyp.com/schedule"
 	"webtyp.com/securityevent"
 	"webtyp.com/storage"
 	"webtyp.com/time"
 )
 
 const msgNoDatabase = "appkit: no database address — starting without a database; modules are not built"
+const msgUnindexedRead = "appkit: a read filters by columns no index covers, declare one in the Definition:"
 
 // Leftover column lines (D5): production never drops a column with data, it says so at every start.
 const (
@@ -40,7 +44,7 @@ const (
 // Built is the app built but not yet serving: what the server's HTTP layer needs (Authn, Authorize, Policy) and Mount,
 // which publishes the operations. The main creates the HTTP server in between, because httpd.Config needs those three.
 //
-//	built, err := backend.Build(config.App, services.Backend, services.Server, backend.Locations{Database: dsn, Files: dir}, services.Schema)
+//	built, err := backend.Build(config.App, appbackend.Backend, appbackend.Server, backend.Locations{Database: dsn, Files: dir}, appbackend.Schema)
 type Built struct {
 	Authn     router.Middleware      // who the caller is (session); nil without sign-in
 	Authorize model.Authorizer       // what the caller may do; denies everything without sign-in
@@ -107,7 +111,8 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	if err != nil {
 		return nil, err
 	}
-	d.DB = orm.New(conn)
+	reportUnindexed := newUnindexedReporter(app.Log)
+	d.DB = orm.New(conn).WithUnindexedReport(reportUnindexed)
 	warnLeftovers(conn, schema, app.Log)
 	built := make([]builtModule, 0, len(app.Modules))
 	d.built = &built // shared: a rule's Scope finds, when it runs, the modules built after it was declared
@@ -120,7 +125,7 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 		if changes, err = logChanges(conn, rules); err != nil {
 			return nil, err
 		}
-		d.DB = orm.New(changes) // every write of an offline table is logged: devices pull it
+		d.DB = orm.New(changes).WithUnindexedReport(reportUnindexed) // every write of an offline table is logged: devices pull it
 	}
 	if out.idem, err = idempotency.New(d.DB, time.NowNano); err != nil {
 		return nil, err
@@ -133,7 +138,6 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	if err := keep.run(); err != nil {
 		return nil, err
 	}
-	keep.daily(app.Log)
 
 	policy, err := backoff.New(time.Second, 60*time.Second)
 	if err != nil {
@@ -149,6 +153,9 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 
 	ops, err := buildModules(app, b, &d)
 	if err != nil {
+		return nil, err
+	}
+	if err := startSchedule(app, &d, keep); err != nil {
 		return nil, err
 	}
 	if err := out.entry(&d, b, s, &ops); err != nil {
@@ -319,6 +326,32 @@ func moduleUseResolver(tenantID string, appRoles []model.Role, svc *rbac.Service
 	}
 }
 
+func startSchedule(app appkit.App, d *Deps, keep housekeeping) error {
+	tasks := []schedule.Task{
+		{
+			Name: "appkit.housekeeping",
+			When: schedule.Cron("30 3 * * *"),
+			Run:  func(time.Unix) error { return keep.run() },
+		},
+	}
+	if d.built != nil {
+		for _, m := range *d.built {
+			if s, ok := m.v.(schedule.Scheduled); ok {
+				for _, t := range s.Tasks() {
+					t.Name = m.name + "." + t.Name
+					tasks = append(tasks, t)
+				}
+			}
+		}
+	}
+	return (&schedule.Runner{
+		DB:    d.DB,
+		Zone:  d.Zone,
+		Log:   app.Log,
+		Tasks: tasks,
+	}).Start()
+}
+
 // buildModules builds app.Modules in order on d.DB, appending each to d.built (so later modules find it).
 // It returns the crud modules among them, for Mount.
 func buildModules(app appkit.App, b Backend, d *Deps) (ops []crud.Module, err error) {
@@ -357,7 +390,7 @@ func buildModules(app appkit.App, b Backend, d *Deps) (ops []crud.Module, err er
 // so every write rolls back with it. The sign-in is not built: an import is not a person entering.
 //
 //	plan := dataimport.Plan[backend.Deps]{
-//		Build: func(tx *orm.DB) (backend.Deps, error) { return backend.BuildModules(config.App, services.Backend, services.Server, tx) },
+//		Build: func(tx *orm.DB) (backend.Deps, error) { return backend.BuildModules(config.App, appbackend.Backend, appbackend.Server, tx) },
 //	}
 //	// in a step: m, err := backend.FindBuiltModule(s.Modules, authority.ModuleName)
 func BuildModules(app appkit.App, b Backend, s Server, db *orm.DB) (Deps, error) {
@@ -393,7 +426,7 @@ func BuildModules(app appkit.App, b Backend, s Server, db *orm.DB) (Deps, error)
 // Mount publishes the built operations on r with the API and the agents the backend chose, then the app's own routes
 // and extra mounts (dev tools), which receive the policy.
 //
-//	err = built.Mount(srv.Router(), devtools.Server(services.Schema)...)
+//	err = built.Mount(srv.Router(), devtools.Server(appbackend.Schema)...)
 func (out *Built) Mount(r router.Router, mounts ...func(r router.Router, policy model.PolicyDescriber) error) error {
 	b := out.backend
 	if out.idem != nil {
@@ -503,4 +536,27 @@ func logChanges(conn storage.Conn, rules []dbsync.Rule) (*changelog.Log, error) 
 		tracked[i] = r.Model
 	}
 	return changelog.New(txc, tracked...)
+}
+
+func newUnindexedReporter(log func(...any)) func(table string, fields []string) {
+	if log == nil {
+		return func(string, []string) {}
+	}
+	var mu sync.Mutex
+	var seen []string
+	const sep = ","
+	const tableSep = ":"
+	return func(table string, fields []string) {
+		key := table + tableSep + fmt.JoinSlice(fields, sep)
+		mu.Lock()
+		for _, s := range seen {
+			if s == key {
+				mu.Unlock()
+				return
+			}
+		}
+		seen = append(seen, key)
+		mu.Unlock()
+		log(msgUnindexedRead, table, fields)
+	}
 }

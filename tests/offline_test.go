@@ -3,17 +3,23 @@ package tests
 import (
 	"errors"
 	"testing"
+	"time"
 
+	"webtyp.com/appkit"
 	"webtyp.com/appkit/backend"
 	"webtyp.com/appkit/browser"
 	"webtyp.com/crud"
 	"webtyp.com/dbsync"
 	"webtyp.com/ddl"
 	"webtyp.com/model"
+	"webtyp.com/orm"
 	"webtyp.com/router"
 	"webtyp.com/router/backend/mock"
+	"webtyp.com/rpc"
 	"webtyp.com/storage"
 	"webtyp.com/storage/mem"
+	"webtyp.com/unixid"
+	"webtyp.com/view"
 )
 
 // offlinePart is a module whose fake table devices keep.
@@ -92,10 +98,6 @@ func TestOfflineBrowserModuleIsWhole(t *testing.T) {
 	}
 	whole := browser.Module{Name: "fake", Offline: offline, Tables: []func() model.Model{func() model.Model { return &fakeModel{} }}}
 	app, b = browserKit(whole)
-	if _, err := newSession(app, b); !errors.Is(err, browser.ErrNoLocal) {
-		t.Fatalf("no Browser.Local = %v, want ErrNoLocal", err)
-	}
-	b.Local = func(string, ...model.Model) (storage.Conn, error) { return nil, nil }
 	if _, err := newSession(app, b); !errors.Is(err, browser.ErrNoDevice) {
 		t.Fatalf("no Browser.Device = %v, want ErrNoDevice", err)
 	}
@@ -113,5 +115,45 @@ func TestOfflineRulesFindModulesBuiltLater(t *testing.T) {
 	build(t, app, b, s)
 	if _, err := backend.FindBuiltModule(got, "fake"); err != nil {
 		t.Fatalf("the Deps given to Offline must find the modules built after: %v", err)
+	}
+}
+
+// An offline module with a file field (such as clinical_encounter's photos) must mount in the browser without
+// crud.ErrNoFileStore, because appkit/browser sets a local file store before opening dbsync.
+func TestOfflineBrowser_ModuleWithFileFieldMounts(t *testing.T) {
+	t.Cleanup(func() { crud.SetDefaultFiles(nil) })
+	crud.SetDefaultFiles(nil)
+	srv := newLocalEncServer(t)
+	dev := newTestEncryptionDevice(t)
+	app := appkit.App{
+		TenantID: "t1",
+		Name:     "acme",
+		Timezone: "America/Santiago",
+		Modules:  []model.ModuleDefinition{{Name: "photos"}},
+		Log:      func(a ...any) { t.Log(a...) },
+	}
+	b := browser.Browser{
+		Caller: rpc.NewCaller(srv.url),
+		NewIDs: func() (model.IDGenerator, error) { return unixid.NewUnixID() },
+		SignIn: []view.EntryScreen{fakeScreen(true)},
+		Device: dev,
+		Modules: []browser.Module{{
+			Name:         "photos",
+			LocalScreens: true,
+			Tables:       []func() model.Model{func() model.Model { return &photo{} }},
+			Offline: func(d browser.OfflineDeps) (crud.Module, error) {
+				return photoMod{store: orm.GlobalStore(d.DB, d.IDs)}, nil
+			},
+		}},
+	}
+	errCh := make(chan error, 1)
+	browser.NewSession(app, b, func(_ view.Session, err error) { errCh <- err })
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("NewSession with offline file-field module: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("NewSession timed out")
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"webtyp.com/preferences"
 	"webtyp.com/preferences/mine"
 	"webtyp.com/router"
+	"webtyp.com/schedule"
 	"webtyp.com/storage"
 	"webtyp.com/time"
 	"webtyp.com/view"
@@ -37,9 +38,9 @@ type Browser struct {
 	Modules         []Module                                                       // the screens of each module of App.Modules, found by Name
 	Menu            []MenuGroup                                                    // optional: the menu's groups and the order of their screens; nil = one group per module
 	SignIn          []view.EntryScreen                                             // the entry screen of each Backend.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	SecondFactor    func(d view.BrowserDeps) view.SecondFactor                      // optional: builds the second factor over the screen deps (passkeyentry.SecondFactor)
 	DocumentEngines []document.Engine                                              // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
 	Letterhead      document.Letterhead                                            // optional: the organisation's logo, unit and footer on every printed document; zero = none
-	Local           func(name string, models ...model.Model) (storage.Conn, error) // D2: the browser database (indexdb.New); required when a module works offline
 	Device          Device                                                         // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
 }
 
@@ -60,16 +61,19 @@ type Module struct {
 	// leave the person's scope with the passing of time (today's agenda, its patients). A table goes in Tables or in
 	// Daily, never both.
 	Daily []func() model.Model
+	// Tasks is periodic work of this module while the page is open; runs in the tab that owns the device.
+	Tasks func(d view.BrowserDeps) []schedule.Task
 }
 
 // Run is the whole body of an app's web/browser/main.go: it builds the session and gives it to the layout the
 // app chose; it never returns.
 //
-//	func main() { browser.Run(config.App, screens.Browser, layoutapp.New(devtools.Menu())) }
+//	func main() { browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu())) }
 func Run(app appkit.App, b Browser, layout view.Layout) {
 	NewSession(app, b, func(session view.Session, err error) {
 		if err != nil {
 			app.Log("appkit:", err) // App.Log is required (ErrNoLog), so this never panics
+			layout.Show(view.Session{Name: app.Name, Log: app.Log, Blocked: view.CouldNotStart})
 			return
 		}
 		layout.Show(session)
@@ -83,7 +87,7 @@ func Run(app appkit.App, b Browser, layout view.Layout) {
 // (view.EntryScreen) and auth/me reads who is signed in (D75). It never waits for the server: done runs when the
 // last answer arrives.
 //
-//	browser.NewSession(config.App, screens.Browser, func(s view.Session, err error) { … })
+//	browser.NewSession(config.App, config.Browser, func(s view.Session, err error) { … })
 func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 	d, err := browserDeps(app, b)
 	if err != nil {
@@ -99,16 +103,29 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 	applyLanguage(app.Log)
 	shared := view.NewRecords() // one page of records: what one saves the others see
 	d.Caller = shared.Caller(b.Caller)
-	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, Log: app.Log}
+	if b.SecondFactor != nil {
+		d.SecondFactor = b.SecondFactor(d)
+	}
+	s := view.Session{Name: app.Name, Caller: b.Caller, Zone: d.Zone, SecondFactor: d.SecondFactor, Log: app.Log}
 	if len(b.SignIn) == 0 {
 		s.Screens, err = Screens(app, b, d)
 		done(s, err)
 		return
 	}
 	signedIn := "" // who is signed in, once known: signing out forgets their key and their day
+	var schedRunner *schedule.Runner
+	var schedConn storage.Conn
 	s.SignOut = func() {
+		if schedRunner != nil {
+			schedRunner.Stop()
+		}
+		if schedConn != nil {
+			if c, ok := schedConn.(interface{ Close() error }); ok {
+				_ = c.Close()
+			}
+		}
 		device, _ := s.Sync.(deviceSync) // the zero deviceSync (nil client) when this session never opened the device
-		signOut(app, b, signedIn, device.c)
+		signOut(app, b, signedIn, device)
 	}
 	s.IdleSeconds = sessionIdleSeconds
 	enter := func(who me.Me) { // the screens of a signed-in person, on the device when modules work offline
@@ -121,7 +138,12 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		case err != nil: // no server: open offline if this person signed in here today (D5)
 			if earlier, ok := signedInEarlierToday(d.Zone); ok && len(names) > 0 {
 				enter(earlier)
-				withDevice(app, b, &d, &s, shared, earlier.Id, names, tables, false, func(err error) {
+				withDevice(app, b, &d, &s, shared, earlier.Id, names, tables, false, func(local storage.Conn, err error) {
+					if err != nil {
+						done(s, err)
+						return
+					}
+					schedRunner, schedConn, err = startBrowserSchedule(app, b, d, local)
 					if err != nil {
 						done(s, err)
 						return
@@ -131,7 +153,7 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 				})
 				return
 			}
-			s.ServerDown = true // nobody may open offline: the layout says the server did not answer
+			s.Blocked = view.ServerDidNotAnswer // nobody may open offline: the layout says the server did not answer
 			s.Screens, err = Screens(app, b, d)
 			done(s, err)
 			return
@@ -151,7 +173,12 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 						d.Notices = b.Device.Notices(appkit.NoticesPath) // only a signed-in user has notices: the screens are built after, with them
 					}
 					s.Notices = d.Notices
-					withDevice(app, b, &d, &s, shared, who.Id, names, tables, newDay, func(err error) {
+					withDevice(app, b, &d, &s, shared, who.Id, names, tables, newDay, func(local storage.Conn, err error) {
+						if err != nil {
+							done(s, err)
+							return
+						}
+						schedRunner, schedConn, err = startBrowserSchedule(app, b, d, local)
 						if err != nil {
 							done(s, err)
 							return
@@ -225,7 +252,7 @@ func addEntries(s view.Session, d view.BrowserDeps, screens []view.EntryScreen, 
 	}
 	screens[0](d, func(entry view.Entry, open bool, err error) {
 		if err != nil {
-			s.ServerDown = true
+			s.Blocked = view.ServerDidNotAnswer
 			done(s, nil)
 			return
 		}
@@ -244,7 +271,7 @@ func signInMenu(b Browser, d view.BrowserDeps) []view.Screen {
 	if len(b.SignIn) == 0 {
 		return nil
 	}
-	return accessui.Screens(d.Caller)
+	return accessui.ScreensWithSecondFactor(d.Caller, d.SecondFactor)
 }
 
 // Screens are the menu's screens: with Browser.Menu, its groups in the order written; without it, the module
@@ -278,6 +305,9 @@ func browserDeps(app appkit.App, b Browser) (view.BrowserDeps, error) {
 	if b.NewIDs == nil {
 		return view.BrowserDeps{}, ErrNoBrowserIDs
 	}
+	if (len(b.SignIn) > 0 || b.SecondFactor != nil) && b.Device == nil {
+		return view.BrowserDeps{}, ErrNoDevice
+	}
 	for _, def := range app.Modules {
 		found := false
 		for _, m := range b.Modules {
@@ -308,5 +338,5 @@ func browserDeps(app appkit.App, b Browser) (view.BrowserDeps, error) {
 	if err != nil {
 		return view.BrowserDeps{}, appkit.ErrNoTimezone
 	}
-	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.Letterhead, b.DocumentEngines...)}, nil
+	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.Letterhead, b.DocumentEngines...), Device: b.Device}, nil
 }

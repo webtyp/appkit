@@ -11,6 +11,7 @@ import (
 	"webtyp.com/dbsync"
 	"webtyp.com/dom"
 	"webtyp.com/events"
+	filesmem "webtyp.com/files/mem"
 	"webtyp.com/fmt"
 	"webtyp.com/json"
 	"webtyp.com/model"
@@ -18,14 +19,15 @@ import (
 	"webtyp.com/preferences"
 	"webtyp.com/router"
 	"webtyp.com/rpc"
+	"webtyp.com/schedule"
 	"webtyp.com/storage"
 	"webtyp.com/time"
 	"webtyp.com/view"
+	"webtyp.com/webauthn"
 )
 
 var (
-	ErrNoLocal                 = errors.New("appkit: a module works offline but Browser.Local is nil — give it the browser database (indexdb.New)")
-	ErrNoDevice                = errors.New("appkit: a module works offline but Browser.Device is nil — give it appkit/frontend.Device{}")
+	ErrNoDevice                = errors.New("appkit: Browser.Device is nil — the browser main must give it appkit/frontend.Device{} (sign-in, second factor and offline modules need it)")
 	ErrOfflineHalf             = errors.New("appkit: a module of Browser.Modules sets only one of Offline and Tables (or Daily) — set both, or neither")
 	ErrNoOfflineModule         = errors.New("appkit: no offline module of that name is built yet — list it before the one that needs it in App.Modules, with Offline")
 	ErrLocalScreensNeedOffline = errors.New("appkit: a module of Browser.Modules sets LocalScreens without Offline — give it Offline and Tables, or drop LocalScreens")
@@ -33,20 +35,25 @@ var (
 	errNoFiles                 = errors.New("appkit: this connection cannot send or fetch files")
 )
 
-// Device is what only a browser has (appkit/frontend.Device{}): the tab lock and the storage request of dbsync, the
-// server's change stream (Listen calls onMessage on every frame of path and reconnects on its own), and this device's
-// delivery permit (D14): appkit renews it when a person signs in, forgets it when they sign out and signs every offline
-// write with it.
+// Device is what only a browser has (appkit/frontend.Device{}): the screen capabilities (WarnOnLeave, passkey
+// ceremonies), the tab lock and storage request of dbsync, the server's change stream (Listen calls onMessage on every
+// frame of path and reconnects on its own), and this device's delivery permit (D14): appkit renews it when a person
+// signs in, forgets it when they sign out and signs every offline write with it.
 type Device interface {
+	view.Device            // WarnOnLeave: what a screen may use
+	webauthn.PasskeyDevice // Passkeys: the browser's passkey ceremonies, asked by passkeyentry
 	dbsync.TabLock
 	dbsync.Persister
 	Listen(path string, onMessage func())
 	Notices(path string) events.Subscriber
-	WarnOnLeave(pending func() bool) // D11: closing or reloading the page asks first while pending() is true
 	Renew(origin, userID, day string, done func(err error))
 	Forget(userID string, done func(err error))
 	Sign(userID, today, method, path, query, key string, body []byte, done func(header, value string, err error))
-	DestroySealer(name string) error
+	// OpenLocal opens the database this device keeps for name, sealed with name's key (S2/D20). When name has no key —
+	// never opened here, or destroyed — what an older key sealed under name is deleted first: nothing could read it.
+	OpenLocal(name string, models ...model.Model) (storage.Conn, error)
+	// DestroyLocal deletes name's database and then its key (crypto-shredding). Close every Conn of name first.
+	DestroyLocal(name string) error
 }
 
 // What appkit keeps on this device (preferences.OfThisDevice).
@@ -109,9 +116,6 @@ func offlineModules(b Browser) (names []string, tables []func() model.Model, err
 	if len(names) == 0 {
 		return nil, nil, nil
 	}
-	if b.Local == nil {
-		return nil, nil, ErrNoLocal
-	}
 	if b.Device == nil {
 		return nil, nil, ErrNoDevice
 	}
@@ -128,24 +132,25 @@ func today(z time.Zone) string { return z.Date(time.NowUnix()) }
 
 // withDevice opens userID's database when the app has offline modules, makes d.Caller send their operations there
 // and the rest to the server, and calls next. dbsync.Open blocks: it runs in its own goroutine, and next runs there.
-func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session, shared *view.Records, userID string, names []string, tables []func() model.Model, newDay bool, next func(error)) {
+func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session, shared *view.Records, userID string, names []string, tables []func() model.Model, newDay bool, next func(storage.Conn, error)) {
 	if len(names) == 0 {
-		next(nil)
+		next(nil, nil)
 		return
 	}
 	go func() {
-		local, err := b.Local(localName(app, userID), dbsync.LocalModels(tables)...)
+		localModels := dbsync.LocalModels(tables)
+		if hasBrowserTasks(b) {
+			localModels = append(localModels, &schedule.ScheduledTask{})
+		}
+		local, err := b.Device.OpenLocal(localName(app, userID), localModels...)
 		if err != nil {
-			next(err)
+			next(nil, err)
 			return
 		}
 		if newDay && deliverAndDestroyIfEmpty(app, b, local, userID) {
-			if c, ok := local.(interface{ Close() error }); ok {
-				_ = c.Close()
-			}
-			local, err = b.Local(localName(app, userID), dbsync.LocalModels(tables)...)
+			local, err = b.Device.OpenLocal(localName(app, userID), localModels...)
 			if err != nil {
-				next(err)
+				next(nil, err)
 				return
 			}
 		}
@@ -167,9 +172,11 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 			Persister: b.Device,
 			Signer:    permitSigner{permit: b.Device, userID: userID, zone: d.Zone},
 		}
+		// Offline modules with a file field need a local files store for crud's loopback; queued bytes live in outbox.
+		crud.SetDefaultFiles(filesmem.New())
 		c, err := dbsync.Open(cfg) // dbsync.ErrAnotherTab: the app is open in another tab of this browser (D17)
 		if err != nil {
-			next(err)
+			next(nil, err)
 			return
 		}
 		if err := addOfflinePerson(userID); err != nil {
@@ -177,10 +184,61 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 		}
 		b.Device.Listen(dbsync.EventsPath, c.Sync) // D17: the server says something changed → sync
 		b.Device.WarnOnLeave(func() bool { return c.Status().Pending > 0 })
-		s.Sync = deviceSync{c: c}
+		s.Sync = deviceSync{c: c, local: local}
 		d.Caller = shared.Caller(split{device: c.Caller(), server: b.Caller, offline: localScreens(b)})
-		next(nil)
+		next(local, nil)
 	}()
+}
+
+func hasBrowserTasks(b Browser) bool {
+	for _, m := range b.Modules {
+		if m.Tasks != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func startBrowserSchedule(app appkit.App, b Browser, d view.BrowserDeps, local storage.Conn) (*schedule.Runner, storage.Conn, error) {
+	var tasks []schedule.Task
+	for _, m := range b.Modules {
+		if m.Tasks == nil {
+			continue
+		}
+		for _, t := range m.Tasks(d) {
+			t.Name = m.Name + "." + t.Name
+			tasks = append(tasks, t)
+		}
+	}
+	if len(tasks) == 0 || b.Device == nil {
+		return nil, nil, nil
+	}
+	var ownConn storage.Conn
+	conn := local
+	if conn == nil {
+		var err error
+		conn, err = b.Device.OpenLocal(app.Name+"-schedule", &schedule.ScheduledTask{})
+		if err != nil {
+			return nil, nil, err
+		}
+		ownConn = conn
+	}
+	r := &schedule.Runner{
+		DB:    orm.New(conn),
+		Zone:  d.Zone,
+		Log:   app.Log,
+		Lock:  b.Device,
+		Tasks: tasks,
+	}
+	if err := r.Start(); err != nil {
+		if ownConn != nil {
+			if c, ok := ownConn.(interface{ Close() error }); ok {
+				_ = c.Close()
+			}
+		}
+		return nil, nil, err
+	}
+	return r, ownConn, nil
 }
 
 // buildOffline builds every offline module of b over the device's database in App.Modules order: each one sees the
@@ -254,7 +312,7 @@ func (s permitSigner) Sign(method, path, query, key string, body []byte, done fu
 // is signed in their name; what they wrote is still delivered, D14), closes this person's device client, so only the
 // next open delivers what they left queued (D14), and destroys their local encryption sealer when nothing is left
 // queued on this device (S2/D20), then the server ends the session.
-func signOut(app appkit.App, b Browser, userID string, device *dbsync.Client) {
+func signOut(app appkit.App, b Browser, userID string, device deviceSync) {
 	if err := signedInToday.Forget(); err != nil {
 		app.Log("appkit:", err)
 	}
@@ -271,14 +329,17 @@ func signOut(app appkit.App, b Browser, userID string, device *dbsync.Client) {
 		return
 	}
 	pending := 0 // no device client: nothing of theirs is queued in this tab
-	if device != nil {
-		if err := device.Close(); err != nil { // it waits for a sync in flight; nothing leaves it afterwards
+	if device.c != nil {
+		if err := device.c.Close(); err != nil { // it waits for a sync in flight; nothing leaves it afterwards
 			app.Log("appkit:", err)
 		}
-		pending = device.Status().Pending
+		pending = device.c.Status().Pending
 	}
 	if pending == 0 {
-		destroyLocalSealer(app, b, userID)
+		if c, ok := device.local.(interface{ Close() error }); ok {
+			_ = c.Close()
+		}
+		destroyLocal(app, b, userID)
 	}
 	b.Device.Forget(userID, func(err error) {
 		if err != nil {
@@ -366,8 +427,8 @@ func removeOfflinePerson(userID string) error {
 	return offlinePeople.Set(fmt.JoinSlice(kept, listSeparator))
 }
 
-func destroyLocalSealer(app appkit.App, b Browser, userID string) {
-	if err := b.Device.DestroySealer(localName(app, userID)); err != nil {
+func destroyLocal(app appkit.App, b Browser, userID string) {
+	if err := b.Device.DestroyLocal(localName(app, userID)); err != nil {
 		app.Log("appkit:", err)
 	}
 	if err := removeOfflinePerson(userID); err != nil {
@@ -384,7 +445,10 @@ func deliverAndDestroyIfEmpty(app appkit.App, b Browser, local storage.Conn, use
 	if pending != 0 {
 		return false
 	}
-	destroyLocalSealer(app, b, userID)
+	if c, ok := local.(interface{ Close() error }); ok {
+		_ = c.Close()
+	}
+	destroyLocal(app, b, userID)
 	return true
 }
 
@@ -396,12 +460,16 @@ func deliverOthers(app appkit.App, b Browser, tables []func() model.Model, excep
 			if userID == except {
 				continue
 			}
-			local, err := b.Local(localName(app, userID), dbsync.LocalModels(tables)...)
+			local, err := b.Device.OpenLocal(localName(app, userID), dbsync.LocalModels(tables)...)
 			if err != nil {
 				app.Log("appkit:", err)
 				continue
 			}
-			deliverAndDestroyIfEmpty(app, b, local, userID)
+			if !deliverAndDestroyIfEmpty(app, b, local, userID) {
+				if c, ok := local.(interface{ Close() error }); ok {
+					_ = c.Close()
+				}
+			}
 		}
 	}()
 }
@@ -453,7 +521,10 @@ var (
 )
 
 // deviceSync is the device's dbsync client as the layout reads it (view.Sync, D6).
-type deviceSync struct{ c *dbsync.Client }
+type deviceSync struct {
+	c     *dbsync.Client
+	local storage.Conn
+}
 
 func (s deviceSync) Status() view.SyncStatus { return syncStatus(s.c.Status()) }
 

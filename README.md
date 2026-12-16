@@ -37,7 +37,7 @@ var App = appkit.App{
 }
 ```
 
-2. **The backend** — `config/services/backend.go` (server and Worker):
+2. **The backend** — `config/backend/backend.go` (server and Worker):
 
 ```go
 var Backend = backend.Backend{
@@ -51,13 +51,13 @@ var Backend = backend.Backend{
 }
 ```
 
-3. **The native server** — `config/services/server.go` (`!wasm`; a Worker adds `config/services/edge.go`):
+3. **The native server** — `config/backend/server.go` (`!wasm`; a Worker adds `config/backend/edge.go`):
 
 ```go
 var Server = backend.Server{Database: postgres.Open, NewIDs: func() (model.IDGenerator, error) { return unixid.NewUnixID() }}
 ```
 
-4. **The browser** — `config/screens/browser.go`:
+4. **The browser** — `config/browser.go`:
 
 ```go
 var Browser = browser.Browser{
@@ -70,12 +70,12 @@ var Browser = browser.Browser{
 
 ```go
 // web/browser/main.go
-func main() { browser.Run(config.App, screens.Browser, layoutapp.New(devtools.Menu())) }
+func main() { browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu())) }
 
 // web/server/main.go — the HTTP server is created between Build and Mount because httpd.Config needs the three values Build returns
-built, err := backend.Build(config.App, services.Backend, services.Server, dsn, services.Schema)
+built, err := backend.Build(config.App, appbackend.Backend, appbackend.Server, dsn, appbackend.Schema)
 srv := httpd.New(httpd.Config{ /* … */ Authn: built.Authn, Authorize: built.Authorize, Policy: built.Policy})
-err = built.Mount(srv.Router(), devtools.Server(services.Schema)...)
+err = built.Mount(srv.Router(), devtools.Server(appbackend.Schema)...)
 ```
 
 `Log` and `Timezone` are **required** (`ErrNoLog`, `ErrNoTimezone`). `Build` also logs, one line each, the columns the models no longer have but that hold data; it never drops them.
@@ -83,7 +83,7 @@ err = built.Mount(srv.Router(), devtools.Server(services.Schema)...)
 ### Default grants and external calls
 
 What any signed-in person may do with a module is `backend.Module.DefaultGrants`, ensured at boot on `rbac.RoleAuthenticated` with the rbac that `appkit` builds itself.
-When entities declare `ExternalCalls`, `Build` creates the durable queue (`webtyp.com/externalcalls`), fills `Deps.Queue`, sets `crud.SetDefaultQueue` and starts the periodic executor. They need the `queued_call` table: the generated `config/services/migrations.go` always migrates it (`webtyp.com/externalcalls/migrate`), so the app writes nothing.
+When entities declare `ExternalCalls`, `Build` creates the durable queue (`webtyp.com/externalcalls`), fills `Deps.Queue`, sets `crud.SetDefaultQueue` and starts the periodic executor. They need the `queued_call` table: the generated `config/backend/migrations.go` always migrates it (`webtyp.com/externalcalls/migrate`), so the app writes nothing.
 
 ### Uploaded files
 
@@ -96,19 +96,19 @@ An app with a sign-in keeps each person's preferences ([webtyp/preferences](http
 ### A module that works offline
 
 ```go
-// the module's backend part (config/services)
+// the module's backend part (config/backend)
 backend.Module{Name: encounter.Definition.Name, Build: encounter.Build, Offline: encounter.OfflineRules}
 // the module's browser part (screens)
 browser.Module{Name: encounter.Definition.Name, Screens: encounterui.Screens, Offline: encounter.BuildOffline, Tables: encounter.OfflineTables, LocalScreens: true} // LocalScreens false = lends data only; Daily for per-day tables
-// web/browser/main.go: the database and the permit
-browser.Browser{…, Local: indexdb.New, Device: frontend.Device{}}   // frontend = webtyp.com/appkit/frontend
+// web/browser/main.go: the permit and the browser device (also required with SignIn, SecondFactor or offline modules)
+browser.Browser{…, SignIn: []view.EntryScreen{passkeyentry.Screen}, SecondFactor: passkeyentry.SecondFactor, Device: frontend.Device{}}   // frontend = webtyp.com/appkit/frontend
 ```
 
 and `devicepermit.Mode{}` in `Backend.SignIn` (`webtyp.com/auth/devicepermit/backend`).
 
 ### Importing history
 
-`backend.BuildModules(config.App, services.Backend, services.Server, tx)` builds the modules on a transaction (the sign-in is not built): an import finds them with `FindBuiltModule` and every write rolls back with it.
+`backend.BuildModules(config.App, appbackend.Backend, appbackend.Server, tx)` builds the modules on a transaction (the sign-in is not built): an import finds them with `FindBuiltModule` and every write rolls back with it.
 
 ## Documentation Map
 

@@ -137,6 +137,7 @@ func TestNewSession_WithoutSignInThereAreNoEntryScreens(t *testing.T) {
 func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1")})
 	b.SignIn = []view.EntryScreen{fakeScreen(true), fakeScreen(false)}
+	b.Device = fakePasskeyDevice{}
 	b.Caller = meCaller{}
 	s, err := newSession(app, b)
 	if err != nil {
@@ -153,6 +154,7 @@ func TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration(t 
 func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Device = fakePasskeyDevice{}
 	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	s, err := newSession(app, b)
 	if err != nil {
@@ -166,13 +168,14 @@ func TestNewSession_SignedInUserComesWithGrantsAndNoEntryScreens(t *testing.T) {
 func TestNewSession_ServerDownIsNotTheEntryScreen(t *testing.T) {
 	app, b := browserKit(browser.Module{Name: "a"})
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Device = fakePasskeyDevice{}
 	b.Caller = meCaller{err: unreachableErr{}}
 	s, err := newSession(app, b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.ServerDown || len(s.Entries) != 0 {
-		t.Fatalf("no answer from the server: ServerDown and no entry screen (D76); got %+v", s)
+	if s.Blocked != view.ServerDidNotAnswer || len(s.Entries) != 0 {
+		t.Fatalf("no answer from the server: ServerDidNotAnswer and no entry screen (D76); got %+v", s)
 	}
 }
 
@@ -182,6 +185,7 @@ func TestNewSession_ScreensKnowWhatThePersonMayDo(t *testing.T) {
 	var signedIn, nobody view.BrowserDeps
 	app, b := browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { signedIn = d; return nil }})
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Device = fakePasskeyDevice{}
 	b.Caller = meCaller{who: &me.Me{Id: "u1", Name: "Ana", Grants: []me.MeGrant{{Resource: "patient", Actions: "r"}}}}
 	if _, err := newSession(app, b); err != nil {
 		t.Fatal(err)
@@ -192,6 +196,7 @@ func TestNewSession_ScreensKnowWhatThePersonMayDo(t *testing.T) {
 
 	app, b = browserKit(browser.Module{Name: "a", Screens: func(d view.BrowserDeps) []view.Screen { nobody = d; return nil }})
 	b.SignIn = []view.EntryScreen{fakeScreen(true)}
+	b.Device = fakePasskeyDevice{}
 	b.Caller = meCaller{}
 	if _, err := newSession(app, b); err != nil {
 		t.Fatal(err)

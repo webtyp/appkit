@@ -15,9 +15,7 @@ import (
 const keepDeletionsDays = 30
 
 const (
-	dayMs           = 24 * 60 * 60 * 1000
-	nanosPerDay     = int64(24*60*60) * 1_000_000_000
-	msgHousekeeping = "appkit: the daily cleanup failed, it runs again tomorrow:"
+	nanosPerDay = int64(24*60*60) * 1_000_000_000
 )
 
 // housekeeping forgets what no longer serves (D24), at start and then once a day: the answers kept for a repeated
@@ -52,16 +50,6 @@ func (h housekeeping) run() error {
 		}
 	}
 	return nil
-}
-
-// daily runs run once a day from now on; a failure is logged and the next day tries again.
-func (h housekeeping) daily(log func(...any)) {
-	time.AfterFunc(dayMs, func() {
-		if err := h.run(); err != nil {
-			log(msgHousekeeping, err)
-		}
-		h.daily(log)
-	})
 }
 
 // versionedTables are the tables of schema whose model keeps versions (model.Versioned).

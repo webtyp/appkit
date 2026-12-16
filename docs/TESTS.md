@@ -79,3 +79,12 @@
 | [TestHousekeeping_TrimsTheChangeLog](../tests/housekeeping_test.go) | startup cleanup runs changelog.Trim when an offline module is present |
 | [TestLocalEncryption_SignOutDestroysKeyWhenQueueEmpty](../tests/local_encryption_test.go) | signing out with an empty offline queue destroys the person's local encryption sealer |
 | [TestLocalEncryption_SignOutKeepsKeyWhenQueuePending](../tests/local_encryption_test.go) | signing out with pending offline writes keeps the sealer until another session delivers them once and then destroys it |
+| [TestOfflineBrowser_ModuleWithFileFieldMounts](../tests/offline_test.go) | an offline browser module with a file field mounts without crud.ErrNoFileStore |
+| [TestBrowserRequiresDeviceWithSignIn](../tests/passkey_device_test.go) | `browser.NewSession` with `SignIn` and nil `Device` returns `browser.ErrNoDevice` |
+| [TestSecondFactorReceivesDevicePasskeys](../tests/passkey_device_test.go) | `Browser.SecondFactor` receives `BrowserDeps.Device` carrying `Device.Passkeys()` |
+| [TestLocalEncryption_SignInAgainAfterSignOutOpens](../tests/local_encryption_test.go) | signing out and signing in again opens the local database without error |
+| [TestDevice_OpenLocalWithoutKeyStartsEmpty](../frontend/local_test.go) | OpenLocal deletes any database whose key was destroyed and starts empty |
+| [TestDevice_DestroyLocalDeletesRows](../frontend/local_test.go) | DestroyLocal removes both the database rows and its key |
+| [TestServerSchedule_RunsModuleTasks](../tests/schedule_test.go) | backend.Build collects Tasks from modules implementing schedule.Scheduled and starts Runner |
+| [TestBrowserSchedule_RunsOnlyWithSession](../tests/schedule_test.go) | browser.NewSession runs Module.Tasks only when a session is open and stops on SignOut |
+| [TestBackend_LogsUnindexedReadOnce](../tests/unindexed_read_test.go) | backend.Build wires WithUnindexedReport and logs msgUnindexedRead once per table+columns |

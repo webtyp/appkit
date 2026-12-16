@@ -33,6 +33,7 @@ import (
 	wtime "webtyp.com/time"
 	"webtyp.com/unixid"
 	"webtyp.com/view"
+	"webtyp.com/webauthn"
 )
 
 type secretNote struct {
@@ -167,8 +168,11 @@ func (d *testEncryptionDevice) sealer(name string) *testSealer {
 	return s
 }
 
-func (d *testEncryptionDevice) local(name string, _ ...model.Model) (storage.Conn, error) {
+func (d *testEncryptionDevice) OpenLocal(name string, _ ...model.Model) (storage.Conn, error) {
 	d.mu.Lock()
+	if _, hasKey := d.sealers[name]; !hasKey {
+		delete(d.rawDBs, name)
+	}
 	raw, ok := d.rawDBs[name]
 	if !ok {
 		raw = mem.New()
@@ -178,9 +182,10 @@ func (d *testEncryptionDevice) local(name string, _ ...model.Model) (storage.Con
 	return columncipher.Wrap(raw, d.sealer(name))
 }
 
-func (d *testEncryptionDevice) DestroySealer(name string) error {
+func (d *testEncryptionDevice) DestroyLocal(name string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	delete(d.rawDBs, name)
 	delete(d.sealers, name)
 	d.destroyed = append(d.destroyed, name)
 	return nil
@@ -203,6 +208,7 @@ func (d *testEncryptionDevice) Persist() (bool, error)         { return true, ni
 func (d *testEncryptionDevice) Listen(string, func())                  {}
 func (d *testEncryptionDevice) Notices(string) events.Subscriber       { return nil }
 func (d *testEncryptionDevice) WarnOnLeave(func() bool)                {}
+func (d *testEncryptionDevice) Passkeys() webauthn.Ceremonies          { return nil }
 func (d *testEncryptionDevice) Renew(_, _, _ string, done func(error)) { done(nil) }
 func (d *testEncryptionDevice) Forget(_ string, done func(error))      { done(nil) }
 func (d *testEncryptionDevice) Sign(userID, today, method, path, query, key string, body []byte, done func(string, string, error)) {
@@ -317,7 +323,6 @@ func openTestOfflineSession(t *testing.T, srvURL string, dev *testEncryptionDevi
 		Caller: rpc.NewCaller(srvURL),
 		NewIDs: func() (model.IDGenerator, error) { return unixid.NewUnixID() },
 		SignIn: []view.EntryScreen{fakeScreen(true)},
-		Local:  dev.local,
 		Device: dev,
 		Modules: []browser.Module{{
 			Name:         "notes",
@@ -425,5 +430,42 @@ func TestLocalEncryption_SignOutKeepsKeyWhenQueuePending(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Body != "diagnóstico confidencial" {
 		t.Fatalf("server rows = %+v, want plaintext 'diagnóstico confidencial'", rows)
+	}
+}
+
+func TestLocalEncryption_SignInAgainAfterSignOutOpens(t *testing.T) {
+	_ = preferences.ForgetPerson()
+	srv := newLocalEncServer(t)
+	dev := newTestEncryptionDevice(t)
+
+	s, screenCaller := openTestOfflineSession(t, srv.url, dev)
+	createDone := make(chan error, 1)
+	note := &secretNote{Body: "nota tras reingreso"}
+	screenCaller.Call(
+		router.Operation{Module: "notes", Entity: "secret_note", Action: model.Create},
+		&crud.CreateArgs{Records: []model.Model{note}},
+		nil,
+		func(err error) { createDone <- err },
+	)
+	if err := <-createDone; err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	s.SignOut()
+
+	_, screenCaller2 := openTestOfflineSession(t, srv.url, dev)
+	readDone := make(chan error, 1)
+	var list secretNoteList
+	screenCaller2.Call(
+		router.Operation{Module: "notes", Entity: "secret_note", Action: model.Read},
+		&crud.ReadArgs{},
+		&list,
+		func(err error) { readDone <- err },
+	)
+	if err := <-readDone; err != nil {
+		t.Fatalf("read after re-sign-in: %v", err)
+	}
+	if len(list) != 1 || list[0].Body != "nota tras reingreso" {
+		t.Fatalf("notes = %+v, want 1 note", list)
 	}
 }

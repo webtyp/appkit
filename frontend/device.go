@@ -8,9 +8,10 @@ import (
 	permit "webtyp.com/auth/devicepermit/frontend"
 	sync "webtyp.com/dbsync/frontend"
 	"webtyp.com/events"
-	keyringbrowser "webtyp.com/keyring/browser"
 	"webtyp.com/sse"
 	ssefrontend "webtyp.com/sse/frontend"
+	"webtyp.com/webauthn"
+	webauthnfrontend "webtyp.com/webauthn/frontend"
 )
 
 // Device is the browser's tab lock, storage request, change stream and delivery permit.
@@ -46,11 +47,6 @@ func (Device) Sign(userID, today, method, path, query, key string, body []byte, 
 	permit.Signer{UserID: userID, Today: func() string { return today }}.Sign(method, path, query, key, body, done)
 }
 
-// DestroySealer deletes userID's local encryption key from the browser (S2/D20).
-func (Device) DestroySealer(name string) error {
-	return keyringbrowser.DestroySealer(name)
-}
-
 // WarnOnLeave asks the browser to confirm closing or reloading the page while pending() is true (D11).
 func (Device) WarnOnLeave(pending func() bool) {
 	js.Global().Call("addEventListener", "beforeunload", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -61,3 +57,6 @@ func (Device) WarnOnLeave(pending func() bool) {
 		return nil
 	}))
 }
+
+// Passkeys is the browser's passkey ceremonies.
+func (Device) Passkeys() webauthn.Ceremonies { return webauthnfrontend.Ceremonies{} }

@@ -92,12 +92,26 @@ func buildSignIn(d Deps, modes []auth.Mode, broker events.Broker, rbacSvc *rbac.
 	ports.HasAdmin = func() (bool, error) { return hasAdmin(d, rbacSvc) }
 	ports.Built = func(def model.ModuleDefinition) (model.ModuleNaming, error) { return FindBuiltModule(d, def.Name) }
 	ports.Limiter = auth.NewIPLimiter(maxLoginAttempts, loginWindow, loginBlock)
+	var firstPasskey func(userID string) (string, error)
+	ports.IssueFirstPasskey = func(userID string) (string, error) {
+		if firstPasskey == nil {
+			return "", nil
+		}
+		return firstPasskey(userID)
+	}
 	for _, mode := range modes {
 		a, err := mode.Build(ports)
 		if err != nil {
 			return nil, err
 		}
 		users.Enable(a)
+		if inviter, ok := a.(interface {
+			CreateInvitation(userID, createdBy string) (string, error)
+		}); ok && firstPasskey == nil {
+			firstPasskey = func(userID string) (string, error) {
+				return inviter.CreateInvitation(userID, userID)
+			}
+		}
 		if giver, ok := a.(auth.GivesSignIn); ok {
 			if late, ok := d.SignInAccounts.(*lateAccounts); ok && late.giver == nil {
 				late.giver = giver
