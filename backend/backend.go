@@ -30,7 +30,8 @@ var (
 	ErrNoBuildFunc     = fmt.Err("appkit: a BackendModule has no Build — set how the module is constructed")
 	ErrNoGrantsTarget  = fmt.Err("appkit: a module", "declares DefaultGrants but the database has no rbac to hold them")
 	ErrFilesR2NotBuilt = fmt.Err("appkit: FILES_LOCATION r2://… needs the R2 client, which is not built yet — use a folder on this machine")
-	ErrNoChangeLog     = fmt.Err("appkit: a module", "works offline but the database cannot log changes in a transaction", ifaceTxConn)
+	ErrNoChangeLog           = fmt.Err("appkit: a module", "works offline but the database cannot log changes in a transaction", ifaceTxConn)
+	ErrSessionIdleOutOfRange = fmt.Err("appkit: Server.SessionIdleMinutes must be between 15 and 30 (or 0 for default 30)")
 )
 
 // Backend is what runs in the backend, the same in the native server and in a Worker: how each module is built, the
@@ -77,7 +78,7 @@ type Server struct {
 	Database func(dsn string) (storage.Conn, error) // the driver (postgres.Open); nil = no database
 	NewIDs   func() (model.IDGenerator, error)      // how ids are created
 
-	SessionIdleMinutes int // minutes without activity before a session ends; 0 = 30
+	SessionIdleMinutes int // minutes without activity before a session ends (15..30); 0 = 30; outside [15, 30] fails to start
 }
 
 // API publishes the operations of the modules on a router. rpc.JSON{} is the one the apps use.

@@ -12,12 +12,12 @@ require (
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.6
 	webtyp.com/crud v0.0.54
-	webtyp.com/dbsync v0.3.122
+	webtyp.com/dbsync v0.3.123
 	webtyp.com/ddl v0.0.67
 	webtyp.com/definitioncheck v0.0.18
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.0.6
-	webtyp.com/dom v0.13.42
+	webtyp.com/dom v0.13.46
 	webtyp.com/events v0.1.23
 	webtyp.com/externalcalls v0.2.50
 	webtyp.com/fmt v1.0.5
@@ -28,22 +28,22 @@ require (
 	webtyp.com/keyring v0.2.12
 	webtyp.com/lang v0.1.25
 	webtyp.com/mcp v0.3.57
-	webtyp.com/model v0.2.36
+	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
 	webtyp.com/orm v0.12.77
 	webtyp.com/preferences v0.0.31
-	webtyp.com/rbac v0.0.88
+	webtyp.com/rbac v0.0.89
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.62
 	webtyp.com/schedule v0.0.4
 	webtyp.com/securityevent v0.0.12
 	webtyp.com/sqlite v0.3.54
-	webtyp.com/sse v0.2.80
+	webtyp.com/sse v0.2.81
 	webtyp.com/storage v0.2.15
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.132
+	webtyp.com/view v0.6.134
 	webtyp.com/webauthn v0.1.35
 )
 

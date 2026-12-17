@@ -204,10 +204,8 @@ func (out *Built) entry(d *Deps, b Backend, s Server, ops *[]crud.Module) error 
 	if err != nil {
 		return err
 	}
-	if len(grants) > 0 {
-		if err := svc.EnsureGrants(out.app.TenantID, rbac.RoleAuthenticated, grants); err != nil {
-			return err
-		}
+	if err := svc.SetGrants(out.app.TenantID, rbac.RoleAuthenticated, grants); err != nil {
+		return err
 	}
 	if !hasSignIn {
 		return nil
@@ -296,10 +294,8 @@ func ensureAppRoles(app appkit.App, acc *access.Module, svc *rbac.Service) error
 		for _, def := range app.Modules {
 			roleGrants = append(roleGrants, rbac.GrantsForUse(def, role.UseFor(def.Name))...)
 		}
-		if len(roleGrants) > 0 {
-			if err := svc.EnsureGrants(app.TenantID, role.Code, roleGrants); err != nil {
-				return err
-			}
+		if err := svc.SetGrants(app.TenantID, role.Code, roleGrants); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -33,15 +33,14 @@ var (
 //
 //	var Browser = browser.Browser{Caller: rpc.NewCaller(""), NewIDs: newIDs, Modules: []browser.Module{{Name: catalog.Definition.Name, Screens: catalogui.Screens}}}
 type Browser struct {
-	Caller          router.Caller                                                  // how the browser talks to the server
-	NewIDs          func() (model.IDGenerator, error)                              // how ids are created in the browser
-	Modules         []Module                                                       // the screens of each module of App.Modules, found by Name
-	Menu            []MenuGroup                                                    // optional: the menu's groups and the order of their screens; nil = one group per module
-	SignIn          []view.EntryScreen                                             // the entry screen of each Backend.SignIn mode that has one, from its own package (trustedipentry.Screen)
-	SecondFactor    func(d view.BrowserDeps) view.SecondFactor                      // optional: builds the second factor over the screen deps (passkeyentry.SecondFactor)
-	DocumentEngines []document.Engine                                              // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
-	Letterhead      document.Letterhead                                            // optional: the organisation's logo, unit and footer on every printed document; zero = none
-	Device          Device                                                         // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
+	Caller          router.Caller                              // how the browser talks to the server
+	NewIDs          func() (model.IDGenerator, error)          // how ids are created in the browser
+	Modules         []Module                                   // the screens of each module of App.Modules, found by Name
+	Menu            []MenuGroup                                // optional: the menu's groups and the order of their screens; nil = one group per module
+	SignIn          []view.EntryScreen                         // the entry screen of each Backend.SignIn mode that has one, from its own package (trustedipentry.Screen)
+	SecondFactor    func(d view.BrowserDeps) view.SecondFactor // optional: builds the second factor over the screen deps (passkeyentry.SecondFactor)
+	DocumentEngines []document.Engine                          // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
+	Device          Device                                     // what only a browser has (appkit/frontend.Device{}): tab lock, storage request, change stream, delivery permit (D14, D17); required when a module works offline
 }
 
 // Module is the screens of one module. Name is the module's Definition.Name; Screens nil = a module with no screen.
@@ -128,6 +127,9 @@ func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
 		signOut(app, b, signedIn, device)
 	}
 	s.IdleSeconds = sessionIdleSeconds
+	s.KeepAlive = func() {
+		me.Read(b.Caller, func(me.Me, bool, error) {})
+	}
 	enter := func(who me.Me) { // the screens of a signed-in person, on the device when modules work offline
 		signedIn = who.Id
 		s.User = view.User{ID: who.Id, Name: who.Name, Avatar: who.Avatar, Grants: who.GrantList()}
@@ -341,5 +343,5 @@ func browserDeps(app appkit.App, b Browser) (view.BrowserDeps, error) {
 	if err != nil {
 		return view.BrowserDeps{}, appkit.ErrNoTimezone
 	}
-	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(b.Letterhead, b.DocumentEngines...), Device: b.Device}, nil
+	return view.BrowserDeps{Caller: b.Caller, Zone: zone, Countries: app.Countries, IDs: ids, Documents: document.NewCatalog(document.Letterhead{}, b.DocumentEngines...), Device: b.Device}, nil
 }

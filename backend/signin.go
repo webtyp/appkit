@@ -14,6 +14,8 @@ import (
 const (
 	roleAdmin          = model.RoleCode("admin")
 	permWildcardAll    = "wildcard:all"
+	minIdleMinutes     = 15
+	maxIdleMinutes     = 30
 	defaultIdleMinutes = 30
 	modeDevAutologin   = "dev_autologin" // the development auto-login is not news
 )
@@ -63,8 +65,10 @@ func buildSignIn(d Deps, modes []auth.Mode, broker events.Broker, rbacSvc *rbac.
 			return nil, err
 		}
 	}
-	if idleMinutes <= 0 {
+	if idleMinutes == 0 {
 		idleMinutes = defaultIdleMinutes
+	} else if idleMinutes < minIdleMinutes || idleMinutes > maxIdleMinutes {
+		return nil, ErrSessionIdleOutOfRange
 	}
 	users, err := authority.New(d.DB, auth.Config{
 		IDs:         d.IDs,

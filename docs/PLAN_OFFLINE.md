@@ -14,7 +14,7 @@ Master: `veltylabs/mjosefa-cms/docs/OFFLINE_FIRST_MASTER_PLAN.md` (D1, D2, D5, D
 (`router/docs/PLAN_ANONYMOUS_401.md`), F2a (`rpc`, `auth`, `dbsync` `PLAN_DELIVERY_PERMIT.md`) and F2b parts 1–2
 (`appkitc/docs/PLAN_OFFLINE_TABLES.md`, `dbsync/docs/PLAN_DEVICE_DELIVERY.md`).
 
-`appkit` has local work of other waves (`Browser.Letterhead`, `replace webtyp.com/document`, error texts in
+`appkit` has local work of other waves (`replace webtyp.com/document`, error texts in
 `app.go`/`backend/`): keep it. If `docs/PLAN_SIDES.md` already ran, the package `browser` has a new name: apply the
 browser stages to it, same files and code.
 
@@ -175,7 +175,7 @@ Imports of `build.go` gain `webtyp.com/changelog`, `webtyp.com/dbsync`, `webtyp.
 
 ## Stage 2 — browser (apply exactly)
 
-`browser/browser.go`, in `type Browser struct`, after `Letterhead`:
+`browser/browser.go`, in `type Browser struct`, after `DocumentEngines`:
 
 ```go
 	Local  func(name string, models ...model.Model) (storage.Conn, error) // D2: the browser database (indexdb.New); required when a module works offline
