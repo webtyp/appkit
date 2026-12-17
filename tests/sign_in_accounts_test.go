@@ -51,3 +51,20 @@ func TestSignInAccounts_ReachTheModeAfterBuild(t *testing.T) {
 		t.Fatalf("no mode gives accounts: err = %v, want ErrNoAccountGiver", err)
 	}
 }
+
+func TestDeps_ConnectedBrowsersNeverNil(t *testing.T) {
+	var countFn func() int
+	capture := func(d backend.Deps) (model.ModuleNaming, error) {
+		countFn = d.SignedInBrowserCount
+		return namedMod{"staff"}, nil
+	}
+
+	app, b, s := kit(part("staff", capture))
+	build(t, app, b, s)
+	if countFn == nil {
+		t.Fatal("Deps.SignedInBrowserCount must never be nil")
+	}
+	if got := countFn(); got != 0 {
+		t.Fatalf("SignedInBrowserCount() = %d, want 0 without SignIn", got)
+	}
+}

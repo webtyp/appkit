@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"webtyp.com/appkit/frontend"
-	keyringbrowser "webtyp.com/keyring/browser"
+	keyringfrontend "webtyp.com/keyring/frontend"
 	"webtyp.com/model"
 	"webtyp.com/storage"
 )
@@ -47,7 +47,7 @@ func TestDevice_OpenLocalWithoutKeyStartsEmpty(t *testing.T) {
 	if err := db.(interface{ Close() error }).Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := keyringbrowser.DestroySealer(name); err != nil {
+	if err := keyringfrontend.DestroySealer(name); err != nil {
 		t.Fatal(err)
 	}
 

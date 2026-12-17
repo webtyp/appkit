@@ -128,8 +128,9 @@ type Deps struct {
 	Notices    Notifier          // notices to the browsers of a signed-in user; nil when the app has no sign-in
 	// SignInAccounts gives a person their sign-in account; nil when the app has no sign-in. It answers once the
 	// sign-in is built (after the modules): a module calls it from an operation, never while being built.
-	SignInAccounts SignInAccounts
-	TenantID       string
+	SignInAccounts       SignInAccounts
+	SignedInBrowserCount func() int // browsers with a signed-in session open now (sse notices); never nil
+	TenantID             string
 	Zone           time.Zone       // the installation's zone (App.Timezone), loaded once: every local date and hour comes from it
 	Countries      country.Catalog // the installation's countries (App.Countries): the default country and which come first
 	Log            func(...any)    // the app's log (App.Log); never nil

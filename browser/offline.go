@@ -11,7 +11,6 @@ import (
 	"webtyp.com/dbsync"
 	"webtyp.com/dom"
 	"webtyp.com/events"
-	filesmem "webtyp.com/files/mem"
 	"webtyp.com/fmt"
 	"webtyp.com/json"
 	"webtyp.com/model"
@@ -173,8 +172,9 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 			Persister: b.Device,
 			Signer:    permitSigner{permit: b.Device, userID: userID, zone: d.Zone},
 		}
-		// Offline modules with a file field need a local files store for crud's loopback; queued bytes live in outbox.
-		crud.SetDefaultFiles(filesmem.New())
+		// The files of the offline modules live in the device's database: a file saved without network is still
+		// there after a reload, and leaves with the database at sign-out.
+		crud.SetDefaultFiles(dbsync.DeviceFiles(local))
 		c, err := dbsync.Open(cfg) // dbsync.ErrAnotherTab: the app is open in another tab of this browser (D17)
 		if err != nil {
 			next(nil, err)
@@ -186,6 +186,9 @@ func withDevice(app appkit.App, b Browser, d *view.BrowserDeps, s *view.Session,
 		b.Device.Listen(dbsync.EventsPath, c.Sync) // D17: the server says something changed → sync
 		b.Device.WarnOnLeave(func() bool { return c.Status().Pending > 0 })
 		s.Sync = deviceSync{c: c, local: local}
+		if d.Notices != nil {
+			d.Notices = syncedNotices{Subscriber: d.Notices, c: c}
+		}
 		d.Caller = shared.Caller(split{device: c.Caller(), server: b.Caller, offline: localScreens(b)})
 		next(local, nil)
 	}()
@@ -485,6 +488,18 @@ func deliverOthers(app appkit.App, b Browser, tables []func() model.Model, excep
 			}
 		}
 	}()
+}
+
+// syncedNotices hands each server notice to the screens once this device's copy has caught up with the server
+// (dbsync.Client.SyncThen): a screen of an offline module reads its device, which has the change only after a sync,
+// so a notice read at once would read the copy from before it (a booking the doctor's agenda never shows).
+type syncedNotices struct {
+	events.Subscriber
+	c *dbsync.Client
+}
+
+func (n syncedNotices) Subscribe(topic string, h events.Handler) events.Subscription {
+	return n.Subscriber.Subscribe(topic, func(ev events.Event) { n.c.SyncThen(func() { h(ev) }) })
 }
 
 // split sends only the modules with LocalScreens to the device and every other one to the server. It passes
