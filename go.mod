@@ -3,25 +3,25 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.107
+	webtyp.com/access v0.0.108
 	webtyp.com/agenttools v0.0.41
-	webtyp.com/auth v0.0.240
+	webtyp.com/auth v0.0.241
 	webtyp.com/backoff v0.2.5
-	webtyp.com/changelog v0.2.75
+	webtyp.com/changelog v0.2.76
 	webtyp.com/columncipher v0.0.6
 	webtyp.com/context v0.0.23
 	webtyp.com/country v0.0.6
 	webtyp.com/crud v0.0.55
-	webtyp.com/dbsync v0.3.124
+	webtyp.com/dbsync v0.3.125
 	webtyp.com/ddl v0.0.68
 	webtyp.com/definitioncheck v0.0.18
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.0.6
 	webtyp.com/dom v0.13.46
 	webtyp.com/events v0.1.23
-	webtyp.com/externalcalls v0.2.51
+	webtyp.com/externalcalls v0.2.52
 	webtyp.com/fmt v1.0.5
-	webtyp.com/idempotency v0.1.40
+	webtyp.com/idempotency v0.1.41
 	webtyp.com/indexdb v0.7.27
 	webtyp.com/input v0.2.20
 	webtyp.com/json v0.5.40
@@ -31,14 +31,14 @@ require (
 	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
-	webtyp.com/orm v0.12.77
-	webtyp.com/preferences v0.0.33
-	webtyp.com/rbac v0.0.90
+	webtyp.com/orm v0.12.78
+	webtyp.com/preferences v0.0.34
+	webtyp.com/rbac v0.0.91
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.63
 	webtyp.com/schedule v0.0.4
 	webtyp.com/securityevent v0.0.12
-	webtyp.com/sqlite v0.3.54
+	webtyp.com/sqlite v0.3.55
 	webtyp.com/sse v0.2.81
 	webtyp.com/storage v0.2.16
 	webtyp.com/time v0.6.8
@@ -75,7 +75,7 @@ require (
 	webtyp.com/html v0.0.36 // indirect
 	webtyp.com/jsvalue v0.1.6 // indirect
 	webtyp.com/llm v0.2.7 // indirect
-	webtyp.com/outbox v0.1.79 // indirect
+	webtyp.com/outbox v0.1.80 // indirect
 	webtyp.com/palette v0.0.47 // indirect
 	webtyp.com/sqlt v0.0.35 // indirect
 	webtyp.com/svg v0.3.46 // indirect
