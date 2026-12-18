@@ -3,9 +3,9 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.112
+	webtyp.com/access v0.0.113
 	webtyp.com/agenttools v0.0.41
-	webtyp.com/auth v0.0.245
+	webtyp.com/auth v0.0.246
 	webtyp.com/backoff v0.2.5
 	webtyp.com/changelog v0.2.76
 	webtyp.com/columncipher v0.0.6
