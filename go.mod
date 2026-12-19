@@ -74,7 +74,7 @@ require (
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/html v0.0.42 // indirect
 	webtyp.com/js v0.1.14 // indirect
-	webtyp.com/jsvalue v0.1.6 // indirect
+	webtyp.com/jsvalue v0.1.29 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.80 // indirect
 	webtyp.com/palette v0.0.52 // indirect
