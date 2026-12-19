@@ -3,7 +3,7 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.113
+	webtyp.com/access v0.0.114
 	webtyp.com/agenttools v0.0.41
 	webtyp.com/auth v0.0.246
 	webtyp.com/backoff v0.2.5
@@ -25,7 +25,7 @@ require (
 	webtyp.com/indexdb v0.7.28
 	webtyp.com/input v0.2.20
 	webtyp.com/json v0.5.40
-	webtyp.com/keyring v0.2.12
+	webtyp.com/keyring v0.2.13
 	webtyp.com/lang v0.1.25
 	webtyp.com/mcp v0.3.57
 	webtyp.com/model v0.2.37
@@ -60,19 +60,20 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
 	modernc.org/sqlite v1.54.0 // indirect
-	webtyp.com/await v0.1.2 // indirect
+	webtyp.com/await v0.1.3 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
 	webtyp.com/color v0.1.20 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
-	webtyp.com/env v0.1.7 // indirect
+	webtyp.com/env v0.1.8 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/html v0.0.42 // indirect
+	webtyp.com/js v0.1.14 // indirect
 	webtyp.com/jsvalue v0.1.6 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.80 // indirect
