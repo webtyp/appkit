@@ -63,7 +63,8 @@ The server wraps the database in a change log of the offline tables and serves `
 
 - **Only the app imports appkit; appkit picks no concrete.** Its browser files import no server code (`TestBrowserBuild_AppkitImportsNoServerCode`).
 - **Closed by default:** without sign-in `Authorize` is `DenyAll` and logs each denial; public actions are declared in `Backend.Public`.
-- **Decoupled layout:** `appkit` never imports `webtyp.com/layout`; layouts consume `view.Session` through `view.Layout`.
+- **Decoupled layout:** there is one panel layout, `layout/app` (ARCHITECTURE D97), and the generated `web/browser/main.go` hands it in; `appkit` never imports `webtyp.com/layout` and sees it only through `view.Layout`, so `appkit` builds and tests without the chassis.
+- **Forms of another module:** when the layout draws forms (`view.RecordForms`), `Run` fills `BrowserDeps.OpenForm` (create, with start fields) and `OpenRecord` (edit the record id) with the form of the module's screen that saves. `Browser.OffMenu` lists screens that exist without being drawn in the menu, so a screen reached only through those forms (patients, from the booking) needs no menu entry; a screen in neither `Menu` nor `OffMenu`, or in both, stops the app (D96, D98).
 
 ## Daily cleanup
 

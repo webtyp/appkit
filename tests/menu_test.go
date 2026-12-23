@@ -8,10 +8,11 @@ import (
 	"webtyp.com/appkit/browser"
 )
 
-func menuIDs(t *testing.T, menu []browser.MenuGroup) (string, error) {
+func menuIDs(t *testing.T, menu []browser.MenuGroup, offMenu ...string) (string, error) {
 	t.Helper()
 	app, b := browserKit(browser.Module{Name: "a", Screens: screensOf("a1", "a2")}, browser.Module{Name: "b", Screens: screensOf("b1")})
 	b.Menu = menu
+	b.OffMenu = offMenu
 	s, err := newSession(app, b)
 	if err != nil {
 		return "", err
@@ -54,5 +55,31 @@ func TestMenu_WrongMenuStopsTheApp(t *testing.T) {
 		if _, err := menuIDs(t, c.menu); !errors.Is(err, c.want) {
 			t.Errorf("%s: want %v, got %v", c.name, c.want, err)
 		}
+	}
+}
+
+// A screen the app lists in OffMenu exists (its form still opens from other screens) but is not drawn in the menu
+// (ARCHITECTURE D98).
+func TestMenu_OffMenuScreenIsLeftOut(t *testing.T) {
+	got, err := menuIDs(t, []browser.MenuGroup{{ID: "g", Screens: []string{"a1", "b1"}}}, "a2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "g: a1 b1" {
+		t.Fatalf("a2 is off the menu, got %q", got)
+	}
+}
+
+// OffMenu fails as loudly as Menu: an unknown screen, a screen also in a group, or OffMenu without Menu.
+func TestMenu_WrongOffMenuStopsTheApp(t *testing.T) {
+	all := []browser.MenuGroup{{ID: "g", Screens: []string{"a1", "a2", "b1"}}}
+	if _, err := menuIDs(t, all, "zz"); !errors.Is(err, browser.ErrMenuUnknownScreen) {
+		t.Errorf("unknown off-menu screen: want ErrMenuUnknownScreen, got %v", err)
+	}
+	if _, err := menuIDs(t, all, "a2"); !errors.Is(err, browser.ErrMenuRepeatedScreen) {
+		t.Errorf("screen in a group and off the menu: want ErrMenuRepeatedScreen, got %v", err)
+	}
+	if _, err := menuIDs(t, nil, "a2"); !errors.Is(err, browser.ErrOffMenuWithoutMenu) {
+		t.Errorf("OffMenu without Menu: want ErrOffMenuWithoutMenu, got %v", err)
 	}
 }

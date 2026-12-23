@@ -49,6 +49,8 @@
 | [TestNewSession_ScreensShareOnePageOfRecords](../tests/session_test.go) | every module gets the same records caller |
 | [TestMenu_OrderIsTheOrderWritten](../tests/menu_test.go) | Browser.Menu shows its groups and the screens inside them in the order written |
 | [TestMenu_WrongMenuStopsTheApp](../tests/menu_test.go) | a Menu that names an unknown or repeated screen, leaves one out, or has an empty group fails NewSession |
+| [TestMenu_OffMenuScreenIsLeftOut](../tests/menu_test.go) | a screen in `OffMenu` exists but is not drawn in the menu (D98) |
+| [TestMenu_WrongOffMenuStopsTheApp](../tests/menu_test.go) | `OffMenu` with an unknown screen, a screen also in a group, or without `Menu` fails NewSession |
 | [TestNewSession_WhatTheAppForgotIsNamed](../tests/session_test.go) | a missing log, caller, ids, zone, screens part or unlisted part is a named error |
 | [TestNewSession_WithoutSignInThereAreNoEntryScreens](../tests/session_test.go) | without Browser.SignIn there are no entry screens, no sign-out and no administration screens |
 | [TestNewSession_NobodySignedInGetsTheOpenModesScreensAndTheAdministration](../tests/session_test.go) | nobody signed in: one entry screen per mode open at this door, SignOut, an idle lock, and the users and roles administration first |
@@ -75,6 +77,9 @@
 | [TestOfflineBrowserModuleIsWhole](../tests/offline_test.go) | an offline browser module gives Offline and Tables, and the app a database and a device |
 | [TestOfflineModulesSeeTheOnesBuiltBefore](../browser/offline_deps_test.go) | offline modules are built in App.Modules order and find the ones before them |
 | [TestOnlyLocalScreensUseTheDevice](../browser/offline_deps_test.go) | only modules with LocalScreens send their screens to the device |
+| [TestOpenForm_OpensTheModuleScreenThatCreatesWithItsStartFields](../browser/openform_test.go) | `BrowserDeps.OpenForm` asks the layout for the form of the module screen that creates records, with the start fields and the permissions of whoever is signed in when it opens (D96) |
+| [TestOpenForm_ModuleWithoutCreatingScreenIsLogged](../browser/openform_test.go) | a module with no screen that creates records opens nothing and is logged as `ErrNoCreationForm` |
+| [TestOpenRecord_OpensTheModuleFormOnTheRecord](../browser/openform_test.go) | `OpenRecord` opens the module screen's form on the record id, with no start fields (D98) |
 | [TestOfflineRulesFindModulesBuiltLater](../tests/offline_test.go) | a rule's Scope finds modules built after it was declared |
 | [TestHousekeeping_PurgesExpiredVersions](../tests/housekeeping_test.go) | startup cleanup purges expired crud.Version rows while keeping recent ones |
 | [TestHousekeeping_TrimsTheChangeLog](../tests/housekeeping_test.go) | startup cleanup runs changelog.Trim when an offline module is present |

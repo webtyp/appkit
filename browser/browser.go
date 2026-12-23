@@ -23,10 +23,12 @@ import (
 )
 
 var (
-	ErrNoCaller        = errors.New("appkit: Browser.Caller is nil — give it the connection to the server (rpc.NewCaller(\"\"))")
-	ErrNoBrowserIDs    = errors.New("appkit: Browser.NewIDs is nil — give it the id generator (unixid.NewUnixID)")
-	ErrNoBrowserPart   = errors.New("appkit: a module of App.Modules has no part in Browser.Modules — add one with the module's Name (Screens may be nil)")
-	ErrUnlistedScreens = errors.New("appkit: Browser.Modules names a module that is not in App.Modules — list it there")
+	ErrNoCaller           = errors.New("appkit: Browser.Caller is nil — give it the connection to the server (rpc.NewCaller(\"\"))")
+	ErrNoBrowserIDs       = errors.New("appkit: Browser.NewIDs is nil — give it the id generator (unixid.NewUnixID)")
+	ErrNoBrowserPart      = errors.New("appkit: a module of App.Modules has no part in Browser.Modules — add one with the module's Name (Screens may be nil)")
+	ErrUnlistedScreens    = errors.New("appkit: Browser.Modules names a module that is not in App.Modules — list it there")
+	ErrNoCreationForm     = errors.New("appkit: OpenForm names a module with no screen that creates records — give the module a menu screen whose presenter saves")
+	ErrOffMenuWithoutMenu = errors.New("appkit: Browser.OffMenu needs Browser.Menu — without groups every screen is shown")
 )
 
 // Browser is what runs in the browser: how it talks to the server, how it makes ids and each module's screens.
@@ -37,6 +39,7 @@ type Browser struct {
 	NewIDs          func() (model.IDGenerator, error)          // how ids are created in the browser
 	Modules         []Module                                   // the screens of each module of App.Modules, found by Name
 	Menu            []MenuGroup                                // optional: the menu's groups and the order of their screens; nil = one group per module
+	OffMenu         []string                                   // optional, with Menu: screens that exist but are not shown in the menu; other screens still open their forms (BrowserDeps.OpenForm, OpenRecord)
 	SignIn          []view.EntryScreen                         // the entry screen of each Backend.SignIn mode that has one, from its own package (trustedipentry.Screen)
 	SecondFactor    func(d view.BrowserDeps) view.SecondFactor // optional: builds the second factor over the screen deps (passkeyentry.SecondFactor)
 	DocumentEngines []document.Engine                          // optional: printable document engines registered once for all modules (e.g. pdffrontend.NewEngine(), printhtml.NewEngine())
@@ -69,7 +72,8 @@ type Module struct {
 //
 //	func main() { browser.Run(config.App, config.Browser, layoutapp.New(devtools.Menu())) }
 func Run(app appkit.App, b Browser, layout view.Layout) {
-	NewSession(app, b, func(session view.Session, err error) {
+	forms, _ := layout.(view.RecordForms) // the framework's layout draws forms: BrowserDeps.OpenForm works (D96)
+	newSession(app, b, forms, func(session view.Session, err error) {
 		if err != nil {
 			app.Log("appkit:", err) // App.Log is required (ErrNoLog), so this never panics
 			layout.Show(view.Session{Name: app.Name, Log: app.Log, Blocked: view.CouldNotStart})
@@ -88,10 +92,21 @@ func Run(app appkit.App, b Browser, layout view.Layout) {
 //
 //	browser.NewSession(config.App, config.Browser, func(s view.Session, err error) { … })
 func NewSession(app appkit.App, b Browser, done func(view.Session, error)) {
+	newSession(app, b, nil, done)
+}
+
+// newSession is NewSession with the layout's forms: with them, BrowserDeps.OpenForm opens another module's creation form.
+func newSession(app appkit.App, b Browser, forms view.RecordForms, done func(view.Session, error)) {
 	d, err := browserDeps(app, b)
 	if err != nil {
 		done(view.Session{}, err)
 		return
+	}
+	if forms != nil {
+		reg := &moduleScreens{}
+		b.Modules = reg.watch(b.Modules)
+		d.OpenForm = reg.opener(forms, &d, app.Log)
+		d.OpenRecord = reg.recordOpener(forms, &d, app.Log)
 	}
 	names, tables, err := offlineModules(b)
 	if err != nil {
@@ -281,7 +296,7 @@ func signInMenu(b Browser, d view.BrowserDeps) []view.Screen {
 
 // Screens are the menu's screens: with Browser.Menu, its groups in the order written; without it, the module
 // administration of the sign-in first when the app has one, then each module's in App.Modules order (the first one
-// opens first). A Menu that lists an unknown or repeated screen, or leaves one out, is an error.
+// opens first). A Menu that lists an unknown or repeated screen, or leaves one out of Menu and OffMenu, is an error.
 func Screens(app appkit.App, b Browser, d view.BrowserDeps) ([]view.Screen, error) {
 	out := signInMenu(b, d)
 	for _, def := range app.Modules {
@@ -295,7 +310,10 @@ func Screens(app appkit.App, b Browser, d view.BrowserDeps) ([]view.Screen, erro
 		return nil, err
 	}
 	if b.Menu != nil {
-		return groupMenu(out, b.Menu)
+		return groupMenu(out, b.Menu, b.OffMenu)
+	}
+	if len(b.OffMenu) > 0 {
+		return nil, ErrOffMenuWithoutMenu
 	}
 	return out, nil
 }

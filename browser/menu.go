@@ -10,8 +10,8 @@ import (
 
 var (
 	ErrMenuUnknownScreen  = errors.New("appkit: Browser.Menu lists a screen that no module offers — use the ID the module exports")
-	ErrMenuRepeatedScreen = errors.New("appkit: Browser.Menu lists the same screen twice — each screen goes in one group")
-	ErrMenuScreenMissing  = errors.New("appkit: a screen is in no Browser.Menu group — list it in one, or the menu would hide it")
+	ErrMenuRepeatedScreen = errors.New("appkit: Browser.Menu lists the same screen twice — each screen goes in one group, or in Browser.OffMenu")
+	ErrMenuScreenMissing  = errors.New("appkit: a screen is in no Browser.Menu group — list it in one, or in Browser.OffMenu to leave it out on purpose")
 	ErrMenuEmptyGroup     = errors.New("appkit: a Browser.Menu group has no screens — remove it or list its screens")
 )
 
@@ -27,11 +27,22 @@ type MenuGroup struct {
 	Screens []string  // IDs of the screens in the group, in display order
 }
 
-// groupMenu puts every screen of the app into the groups of menu, in the order written. It fails loudly when a
-// group lists a screen nobody offers, lists one twice, is empty, or when a screen is left in no group.
-func groupMenu(screens []view.Screen, menu []MenuGroup) ([]view.Screen, error) {
+// groupMenu puts every screen of the app into the groups of menu, in the order written; the screens in offMenu exist
+// but are left out of it (Browser.OffMenu). It fails loudly when a group or offMenu lists a screen nobody offers or
+// lists one twice, when a group is empty, or when a screen is left in no group and not in offMenu.
+func groupMenu(screens []view.Screen, menu []MenuGroup, offMenu []string) ([]view.Screen, error) {
 	leaves := leafScreens(screens)
-	placed := make([]bool, len(leaves)) // placed[i]: leaves[i] is already in a group
+	placed := make([]bool, len(leaves)) // placed[i]: leaves[i] is already in a group or in offMenu
+	for _, id := range offMenu {
+		i := indexOfScreen(leaves, id)
+		switch {
+		case i < 0:
+			return nil, fmt.ErrType(fmt.Err(id), ErrMenuUnknownScreen)
+		case placed[i]:
+			return nil, fmt.ErrType(fmt.Err(id), ErrMenuRepeatedScreen)
+		}
+		placed[i] = true
+	}
 	var out []view.Screen
 	for _, g := range menu {
 		if len(g.Screens) == 0 {

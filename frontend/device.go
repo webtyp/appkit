@@ -2,7 +2,7 @@
 package frontend
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 
 	"webtyp.com/appkit/browser"
 	permit "webtyp.com/auth/devicepermit/frontend"
