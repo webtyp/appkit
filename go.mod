@@ -3,40 +3,40 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.124
-	webtyp.com/agenttools v0.0.45
+	webtyp.com/access v0.0.125
+	webtyp.com/agenttools v0.0.47
 	webtyp.com/auth v0.0.255
 	webtyp.com/backoff v0.2.7
-	webtyp.com/changelog v0.2.80
+	webtyp.com/changelog v0.2.82
 	webtyp.com/columncipher v0.0.6
 	webtyp.com/context v0.0.23
-	webtyp.com/country v0.0.7
-	webtyp.com/crud v0.0.60
-	webtyp.com/dbsync v0.3.130
+	webtyp.com/country v0.0.8
+	webtyp.com/crud v0.0.61
+	webtyp.com/dbsync v0.3.132
 	webtyp.com/ddl v0.0.69
 	webtyp.com/definitioncheck v0.0.20
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.0.6
 	webtyp.com/dom v0.13.47
 	webtyp.com/events v0.1.24
-	webtyp.com/externalcalls v0.2.56
+	webtyp.com/externalcalls v0.2.58
 	webtyp.com/fmt v1.0.5
-	webtyp.com/idempotency v0.1.45
+	webtyp.com/idempotency v0.1.47
 	webtyp.com/indexdb v0.7.28
 	webtyp.com/input v0.2.20
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/keyring v0.2.17
-	webtyp.com/lang v0.1.27
+	webtyp.com/lang v0.1.28
 	webtyp.com/mcp v0.3.57
 	webtyp.com/model v0.2.38
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
-	webtyp.com/orm v0.12.83
-	webtyp.com/preferences v0.0.39
-	webtyp.com/rbac v0.0.96
+	webtyp.com/orm v0.12.84
+	webtyp.com/preferences v0.0.41
+	webtyp.com/rbac v0.0.97
 	webtyp.com/router v0.5.31
-	webtyp.com/rpc v0.2.69
+	webtyp.com/rpc v0.2.70
 	webtyp.com/schedule v0.0.4
 	webtyp.com/securityevent v0.0.15
 	webtyp.com/sqlite v0.3.55
@@ -44,7 +44,7 @@ require (
 	webtyp.com/storage v0.2.17
 	webtyp.com/time v0.6.10
 	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.6.140
+	webtyp.com/view v0.6.141
 	webtyp.com/webauthn v0.1.36
 )
 
@@ -64,7 +64,7 @@ require (
 	webtyp.com/await v0.1.3 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
-	webtyp.com/color v0.1.22 // indirect
+	webtyp.com/color v0.1.23 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/env v0.1.13 // indirect
@@ -76,8 +76,8 @@ require (
 	webtyp.com/html v0.0.42 // indirect
 	webtyp.com/jsvalue v0.1.29 // indirect
 	webtyp.com/llm v0.2.7 // indirect
-	webtyp.com/outbox v0.1.84 // indirect
-	webtyp.com/palette v0.0.57 // indirect
+	webtyp.com/outbox v0.1.86 // indirect
+	webtyp.com/palette v0.0.58 // indirect
 	webtyp.com/sqlt v0.0.35 // indirect
 	webtyp.com/svg v0.3.56 // indirect
 	webtyp.com/user v0.3.37 // indirect
