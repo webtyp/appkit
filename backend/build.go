@@ -160,6 +160,9 @@ func Build(app appkit.App, b Backend, s Server, where Locations, schema ddl.Sche
 	if err != nil {
 		return nil, err
 	}
+	if err := checkTables(ops, schema); err != nil {
+		return nil, err
+	}
 	if err := startSchedule(app, &d, keep); err != nil {
 		return nil, err
 	}
@@ -560,4 +563,40 @@ func newUnindexedReporter(log func(...any)) func(table string, fields []string) 
 		mu.Unlock()
 		log(msgUnindexedRead, table, fields)
 	}
+}
+
+// checkTables fails with ErrNoTable, naming module.entity, when an entity a
+// module stores (it has a primary key and is not a wire format) has no table
+// in any migration step: in production its first write would fail with
+// «relation does not exist», while a test database that creates tables on its
+// own hides it.
+func checkTables(ops []crud.Module, schema ddl.Schema) error {
+	tables, err := ddl.Capture(schema.Steps)
+	if err != nil {
+		return err
+	}
+	have := make(map[string]bool, len(tables))
+	for _, t := range tables {
+		have[t.Model.ModelName()] = true
+	}
+	for _, o := range ops {
+		def := o.Definition()
+		for _, e := range def.Entities {
+			if e.Wire || !stored(e.Fields) || have[e.Name] {
+				continue
+			}
+			return fmt.ErrType(fmt.Err(def.Name+columnSeparator+e.Name), ErrNoTable)
+		}
+	}
+	return nil
+}
+
+// stored reports whether an entity is kept in a table: it has a primary key.
+func stored(fields model.Fields) bool {
+	for _, f := range fields {
+		if f.IsPK() {
+			return true
+		}
+	}
+	return false
 }

@@ -25,7 +25,7 @@ flowchart TD
 |---|---|---|
 | [`app.go`](../app.go) | `appkit` | `App`, shared errors |
 | [`backend/backend.go`](../backend/backend.go) | `appkit/backend` | `Backend` (`SignIn` lists `auth.Mode` values), `Module`, `Server`, `API`, `Agents`, `Parts`, `Deps`, `FindBuiltModule` |
-| [`backend/build.go`](../backend/build.go) | `appkit/backend` | `Build`, `Built.Mount`, `BuildModules`, leftovers check |
+| [`backend/build.go`](../backend/build.go) | `appkit/backend` | `Build`, `Built.Mount`, `BuildModules`, leftovers check, every stored entity has a migrated table (`checkTables`, `ErrNoTable`) |
 | [`backend/signin.go`](../backend/signin.go) | `appkit/backend` | The sign-in by trusted IP: users, roles, first administrator, rate limit |
 | [`backend/external_calls.go`](../backend/external_calls.go) | `appkit/backend` | Queue adapter, runner and background executor |
 | [`browser/browser.go`](../browser/browser.go) | `appkit/browser` | `Browser`, `Module`, `Run`, `NewSession`, `Screens` |

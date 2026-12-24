@@ -149,7 +149,7 @@ func TestBuild_ResolvesModuleUseFromUserRoles(t *testing.T) {
 	}
 	t.Cleanup(func() { crud.SetDefaultUseResolver(nil) })
 
-	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, ddl.Schema{}); err != nil {
+	if _, err := backend.Build(app, b, s, backend.Locations{Database: "mem"}, schemaOf(def)); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := rbac.New(orm.New(conn))

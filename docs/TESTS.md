@@ -44,6 +44,8 @@
 | [TestLeftovers_ServerWarnsAtStart](../tests/leftovers_test.go) | Leftover columns in the database are logged at start and never dropped |
 | [TestLeftovers_ServerStartsWhenUncheckable](../tests/leftovers_test.go) | A connection that cannot be checked logs one line and still starts |
 | [TestLeftovers_NoSchemaNoCheck](../tests/leftovers_test.go) | An empty schema skips the leftovers check |
+| [TestBuild_StoredEntityWithoutMigrationRefusesToStart](../tests/missing_table_test.go) | An entity with a primary key that no migration step creates stops the start, naming module.entity (C15) |
+| [TestBuild_StoredEntityWithItsMigrationStarts](../tests/missing_table_test.go) | The same app with its module's migration starts |
 | [TestNewSession_CarriesWhatTheAppIs](../tests/session_test.go) | NewSession gives the layout the name, caller, zone, log and the screens in App.Modules order |
 | [TestNewSession_ScreensGetZoneIdsAndCountries](../tests/session_test.go) | every module's screens get the zone, the ids and the caller in view.BrowserDeps |
 | [TestNewSession_ScreensShareOnePageOfRecords](../tests/session_test.go) | every module gets the same records caller |

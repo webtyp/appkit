@@ -26,6 +26,7 @@ var (
 	ErrNoPart          = fmt.Err("appkit: a module", "of App.Modules", "has no part in the list that must hold it — add one with the module's Name")
 	ErrUnlistedPart    = fmt.Err("appkit: a part names a module that is not in App.Modules — list it there, in build order")
 	ErrNotCrudModule   = fmt.Err("appkit: a module", "builds neither a crud.Module nor Parts — its operations would never be mounted")
+	ErrNoTable         = fmt.Err("appkit: an entity with a primary key has no table in any migration — add its module's migrate package to the app (webtyp dev regenerates migrations.go)")
 	ErrNoModuleBuilt   = fmt.Err("appkit: no module", "with that name is built — list it before the one that needs it in App.Modules")
 	ErrNoBuildFunc     = fmt.Err("appkit: a BackendModule has no Build — set how the module is constructed")
 	ErrNoGrantsTarget  = fmt.Err("appkit: a module", "declares DefaultGrants but the database has no rbac to hold them")
