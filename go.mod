@@ -28,7 +28,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/keyring v0.2.17
 	webtyp.com/lang v0.1.30
-	webtyp.com/mcp v0.3.61
+	webtyp.com/mcp v0.3.62
 	webtyp.com/model v0.3.0
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.19
