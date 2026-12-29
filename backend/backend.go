@@ -162,3 +162,18 @@ func FindBuiltModule(d Deps, name string) (model.ModuleNaming, error) {
 	}
 	return nil, fmt.ErrType(fmt.Err(name), ErrNoModuleBuilt)
 }
+
+// BuiltCRUDModules returns every built crud.Module of the app (called lazily after Build completes, e.g. by
+// publicsite.ModulesSource to discover every entity declaring PublicKind without listing modules by hand).
+func BuiltCRUDModules(d Deps) []crud.Module {
+	if d.built == nil {
+		return nil
+	}
+	out := make([]crud.Module, 0, len(*d.built))
+	for _, m := range *d.built {
+		if cm, ok := m.v.(crud.Module); ok {
+			out = append(out, cm)
+		}
+	}
+	return out
+}
