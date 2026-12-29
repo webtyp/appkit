@@ -22,7 +22,7 @@ require (
 	webtyp.com/externalcalls v0.2.61
 	webtyp.com/fmt v1.0.6
 	webtyp.com/idempotency v0.1.48
-	webtyp.com/indexdb v0.7.28
+	webtyp.com/indexdb v0.7.31
 	webtyp.com/input v0.2.24
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40

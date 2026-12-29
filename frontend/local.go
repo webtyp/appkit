@@ -2,7 +2,7 @@ package frontend
 
 import (
 	"webtyp.com/columncipher"
-	indexdb "webtyp.com/indexdb/frontend"
+	indexdb "webtyp.com/indexdb"
 	keyringfrontend "webtyp.com/keyring/frontend"
 	"webtyp.com/model"
 	"webtyp.com/storage"
