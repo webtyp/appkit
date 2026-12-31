@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	webtyp.com/access v0.0.132
 	webtyp.com/agenttools v0.0.52
-	webtyp.com/auth v0.0.262
+	webtyp.com/auth v0.0.263
 	webtyp.com/backoff v0.2.8
 	webtyp.com/changelog v0.2.87
 	webtyp.com/columncipher v0.0.8
@@ -77,9 +77,9 @@ require (
 	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.87 // indirect
-	webtyp.com/palette v0.0.63 // indirect
+	webtyp.com/palette v0.0.64 // indirect
 	webtyp.com/sqlt v0.0.37 // indirect
-	webtyp.com/svg v0.3.56 // indirect
+	webtyp.com/svg v0.3.57 // indirect
 	webtyp.com/user v0.3.38 // indirect
 	webtyp.com/widget v0.6.62 // indirect
 )
