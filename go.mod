@@ -22,7 +22,7 @@ require (
 	webtyp.com/externalcalls v0.2.62
 	webtyp.com/fmt v1.0.6
 	webtyp.com/idempotency v0.1.48
-	webtyp.com/indexdb v0.7.35
+	webtyp.com/indexdb v0.7.36
 	webtyp.com/input v0.2.26
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
@@ -74,7 +74,7 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/html v0.0.44 // indirect
-	webtyp.com/jsvalue v0.1.29 // indirect
+	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.87 // indirect
 	webtyp.com/palette v0.0.62 // indirect
