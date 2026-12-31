@@ -12,7 +12,7 @@ require (
 	webtyp.com/context v0.0.25
 	webtyp.com/country v0.0.11
 	webtyp.com/crud v0.1.5
-	webtyp.com/dbsync v0.3.140
+	webtyp.com/dbsync v0.3.141
 	webtyp.com/ddl v0.0.71
 	webtyp.com/definitioncheck v0.0.22
 	webtyp.com/disk v0.1.3
@@ -21,7 +21,7 @@ require (
 	webtyp.com/events v0.1.25
 	webtyp.com/externalcalls v0.2.64
 	webtyp.com/fmt v1.0.6
-	webtyp.com/idempotency v0.1.49
+	webtyp.com/idempotency v0.1.50
 	webtyp.com/indexdb v0.7.37
 	webtyp.com/input v0.2.27
 	webtyp.com/js v0.1.15
