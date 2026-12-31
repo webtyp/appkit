@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	webtyp.com/access v0.0.132
 	webtyp.com/agenttools v0.0.53
-	webtyp.com/auth v0.0.265
+	webtyp.com/auth v0.0.266
 	webtyp.com/backoff v0.2.9
 	webtyp.com/changelog v0.2.89
 	webtyp.com/columncipher v0.0.9
