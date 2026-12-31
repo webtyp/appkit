@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	webtyp.com/access v0.0.132
 	webtyp.com/agenttools v0.0.53
-	webtyp.com/auth v0.0.266
+	webtyp.com/auth v0.0.267
 	webtyp.com/backoff v0.2.9
 	webtyp.com/changelog v0.2.89
 	webtyp.com/columncipher v0.0.9
@@ -26,7 +26,7 @@ require (
 	webtyp.com/input v0.2.27
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
-	webtyp.com/keyring v0.2.20
+	webtyp.com/keyring v0.2.21
 	webtyp.com/lang v0.1.31
 	webtyp.com/mcp v0.3.64
 	webtyp.com/model v0.3.2
@@ -45,7 +45,7 @@ require (
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
 	webtyp.com/view v0.7.7
-	webtyp.com/webauthn v0.1.36
+	webtyp.com/webauthn v0.1.37
 )
 
 require (
@@ -67,7 +67,7 @@ require (
 	webtyp.com/color v0.1.29 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
-	webtyp.com/env v0.1.15 // indirect
+	webtyp.com/env v0.1.16 // indirect
 	webtyp.com/escape v0.1.2 // indirect
 	webtyp.com/fetch v0.1.36 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
