@@ -4,22 +4,22 @@ go 1.27.4
 
 require (
 	webtyp.com/access v0.0.132
-	webtyp.com/agenttools v0.0.51
-	webtyp.com/auth v0.0.261
-	webtyp.com/backoff v0.2.7
-	webtyp.com/changelog v0.2.86
+	webtyp.com/agenttools v0.0.52
+	webtyp.com/auth v0.0.262
+	webtyp.com/backoff v0.2.8
+	webtyp.com/changelog v0.2.87
 	webtyp.com/columncipher v0.0.8
 	webtyp.com/context v0.0.25
 	webtyp.com/country v0.0.10
-	webtyp.com/crud v0.1.2
-	webtyp.com/dbsync v0.3.136
+	webtyp.com/crud v0.1.3
+	webtyp.com/dbsync v0.3.137
 	webtyp.com/ddl v0.0.70
 	webtyp.com/definitioncheck v0.0.22
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.1.0
 	webtyp.com/dom v0.13.49
 	webtyp.com/events v0.1.25
-	webtyp.com/externalcalls v0.2.62
+	webtyp.com/externalcalls v0.2.63
 	webtyp.com/fmt v1.0.6
 	webtyp.com/idempotency v0.1.48
 	webtyp.com/indexdb v0.7.36
@@ -28,23 +28,23 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/keyring v0.2.20
 	webtyp.com/lang v0.1.30
-	webtyp.com/mcp v0.3.62
+	webtyp.com/mcp v0.3.63
 	webtyp.com/model v0.3.2
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.29
-	webtyp.com/orm v0.13.0
-	webtyp.com/preferences v0.0.45
-	webtyp.com/rbac v0.0.101
-	webtyp.com/router v0.5.32
-	webtyp.com/rpc v0.2.74
+	webtyp.com/orm v0.13.1
+	webtyp.com/preferences v0.0.46
+	webtyp.com/rbac v0.0.102
+	webtyp.com/router v0.5.33
+	webtyp.com/rpc v0.2.75
 	webtyp.com/schedule v0.0.4
-	webtyp.com/securityevent v0.0.16
+	webtyp.com/securityevent v0.0.17
 	webtyp.com/sqlite v0.3.57
-	webtyp.com/sse v0.2.83
+	webtyp.com/sse v0.2.84
 	webtyp.com/storage v0.3.0
-	webtyp.com/time v0.7.0
-	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.7.3
+	webtyp.com/time v0.7.1
+	webtyp.com/unixid v0.3.10
+	webtyp.com/view v0.7.4
 	webtyp.com/webauthn v0.1.36
 )
 
@@ -73,11 +73,11 @@ require (
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/html v0.0.44 // indirect
+	webtyp.com/html v0.0.45 // indirect
 	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.87 // indirect
-	webtyp.com/palette v0.0.62 // indirect
+	webtyp.com/palette v0.0.63 // indirect
 	webtyp.com/sqlt v0.0.37 // indirect
 	webtyp.com/svg v0.3.56 // indirect
 	webtyp.com/user v0.3.38 // indirect
