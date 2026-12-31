@@ -3,9 +3,9 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.132
+	webtyp.com/access v0.0.134
 	webtyp.com/agenttools v0.0.53
-	webtyp.com/auth v0.0.267
+	webtyp.com/auth v0.0.268
 	webtyp.com/backoff v0.2.9
 	webtyp.com/changelog v0.2.89
 	webtyp.com/columncipher v0.0.9
@@ -34,7 +34,7 @@ require (
 	webtyp.com/notify v0.2.30
 	webtyp.com/orm v0.13.3
 	webtyp.com/preferences v0.0.49
-	webtyp.com/rbac v0.0.103
+	webtyp.com/rbac v0.0.104
 	webtyp.com/router v0.5.34
 	webtyp.com/rpc v0.2.77
 	webtyp.com/schedule v0.0.4
@@ -73,7 +73,7 @@ require (
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/html v0.0.46 // indirect
+	webtyp.com/html v0.0.47 // indirect
 	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.89 // indirect
