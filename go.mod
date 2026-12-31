@@ -39,7 +39,7 @@ require (
 	webtyp.com/rpc v0.2.78
 	webtyp.com/schedule v0.0.5
 	webtyp.com/securityevent v0.0.19
-	webtyp.com/sqlite v0.3.59
+	webtyp.com/sqlite v0.3.60
 	webtyp.com/sse v0.2.87
 	webtyp.com/storage v0.3.2
 	webtyp.com/time v0.7.3
@@ -78,7 +78,7 @@ require (
 	webtyp.com/llm v0.2.9 // indirect
 	webtyp.com/outbox v0.1.90 // indirect
 	webtyp.com/palette v0.0.69 // indirect
-	webtyp.com/sqlt v0.1.2 // indirect
+	webtyp.com/sqlt v0.1.3 // indirect
 	webtyp.com/svg v0.3.61 // indirect
 	webtyp.com/user v0.3.39 // indirect
 	webtyp.com/widget v0.6.63 // indirect
