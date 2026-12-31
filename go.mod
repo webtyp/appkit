@@ -3,21 +3,21 @@ module webtyp.com/appkit
 go 1.27.4
 
 require (
-	webtyp.com/access v0.0.134
+	webtyp.com/access v0.0.135
 	webtyp.com/agenttools v0.0.53
-	webtyp.com/auth v0.0.268
+	webtyp.com/auth v0.0.269
 	webtyp.com/backoff v0.2.9
 	webtyp.com/changelog v0.2.89
 	webtyp.com/columncipher v0.0.9
 	webtyp.com/context v0.0.25
 	webtyp.com/country v0.0.11
 	webtyp.com/crud v0.1.5
-	webtyp.com/dbsync v0.3.142
+	webtyp.com/dbsync v0.3.143
 	webtyp.com/ddl v0.0.71
 	webtyp.com/definitioncheck v0.0.22
 	webtyp.com/disk v0.1.3
 	webtyp.com/document v0.1.0
-	webtyp.com/dom v0.13.50
+	webtyp.com/dom v0.13.51
 	webtyp.com/events v0.1.25
 	webtyp.com/externalcalls v0.2.64
 	webtyp.com/fmt v1.0.6
@@ -33,7 +33,7 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.30
 	webtyp.com/orm v0.13.3
-	webtyp.com/preferences v0.0.49
+	webtyp.com/preferences v0.0.50
 	webtyp.com/rbac v0.0.104
 	webtyp.com/router v0.5.34
 	webtyp.com/rpc v0.2.77
@@ -44,7 +44,7 @@ require (
 	webtyp.com/storage v0.3.1
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
-	webtyp.com/view v0.7.7
+	webtyp.com/view v0.7.8
 	webtyp.com/webauthn v0.1.37
 )
 
@@ -73,13 +73,13 @@ require (
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/html v0.0.47 // indirect
+	webtyp.com/html v0.0.48 // indirect
 	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
 	webtyp.com/outbox v0.1.89 // indirect
-	webtyp.com/palette v0.0.67 // indirect
+	webtyp.com/palette v0.0.68 // indirect
 	webtyp.com/sqlt v0.1.1 // indirect
-	webtyp.com/svg v0.3.59 // indirect
+	webtyp.com/svg v0.3.60 // indirect
 	webtyp.com/user v0.3.38 // indirect
 	webtyp.com/widget v0.6.62 // indirect
 )
