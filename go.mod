@@ -40,7 +40,7 @@ require (
 	webtyp.com/schedule v0.0.4
 	webtyp.com/securityevent v0.0.18
 	webtyp.com/sqlite v0.3.58
-	webtyp.com/sse v0.2.85
+	webtyp.com/sse v0.2.86
 	webtyp.com/storage v0.3.1
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
