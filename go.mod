@@ -12,7 +12,7 @@ require (
 	webtyp.com/context v0.0.25
 	webtyp.com/country v0.0.11
 	webtyp.com/crud v0.1.5
-	webtyp.com/dbsync v0.3.141
+	webtyp.com/dbsync v0.3.142
 	webtyp.com/ddl v0.0.71
 	webtyp.com/definitioncheck v0.0.22
 	webtyp.com/disk v0.1.3
@@ -76,7 +76,7 @@ require (
 	webtyp.com/html v0.0.46 // indirect
 	webtyp.com/jsvalue v0.1.30 // indirect
 	webtyp.com/llm v0.2.7 // indirect
-	webtyp.com/outbox v0.1.88 // indirect
+	webtyp.com/outbox v0.1.89 // indirect
 	webtyp.com/palette v0.0.67 // indirect
 	webtyp.com/sqlt v0.1.1 // indirect
 	webtyp.com/svg v0.3.59 // indirect
