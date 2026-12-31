@@ -29,9 +29,9 @@ require (
 	webtyp.com/keyring v0.2.19
 	webtyp.com/lang v0.1.30
 	webtyp.com/mcp v0.3.62
-	webtyp.com/model v0.3.0
+	webtyp.com/model v0.3.2
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/notify v0.2.19
+	webtyp.com/notify v0.2.29
 	webtyp.com/orm v0.12.88
 	webtyp.com/preferences v0.0.45
 	webtyp.com/rbac v0.0.101
